@@ -1,0 +1,197 @@
+# Build Progress Log
+
+Tracks every step from PROPOSAL.md. When every box is checked, the project is complete.
+See PROPOSAL.md for full design rationale and technical detail on each step.
+
+---
+
+## Phase 1 — Wyoming Base Map
+
+**Goal:** Working, deployed map of Wyoming public lands with interactive legend and hover highlighting.
+
+### Already complete (pre-progress-doc)
+- [x] PAD-US data pipeline: `scripts/gdb_to_geojson.py` — GDB zip → GeoJSON via pyogrio
+  - Added `Des_Tp` field (designation type code: "WA", "IRA", "WSA", etc.) to `KEEP_FIELDS`
+  - Frontend `DES_TP_LABELS` lookup table expands codes to full names ("Wilderness Area", etc.)
+  - GeoJSON, MBTiles, and PMTiles rebuilt with `Des_Tp` included (2026-05-05)
+- [x] Python venv at `scripts/venv/` with pyogrio + geopandas
+- [x] Tippecanoe (WSL) + PMTiles CLI — GeoJSON → MBTiles → PMTiles
+- [x] Wyoming PMTiles generated: `data/pad-us-wy.pmtiles` (29.7 MB, zoom 4–14, layer "padus")
+- [x] MapLibre GL JS v5.24.0 + PMTiles JS v4.4.1 wired up (SRI hashes on both)
+- [x] OpenFreeMap base tiles
+- [x] Agency color-coded fill layer (`Mang_Name` → color via `match` expression)
+- [x] Outline layer
+- [x] Legend panel with per-agency checkboxes
+- [x] Select / Deselect All toggle button
+- [x] Hover highlighting: hovered agency brightens statewide, others dim
+- [x] Legend row highlights to match hovered agency
+- [x] Git repo initialized: `github.com/jlessuk/land-map`
+- [x] `.gitignore` excludes large data files, secrets, venv
+
+### Remaining steps
+
+- [x] **1.7 — Hover tooltip** _(2026-05-05)_
+  - Custom `#tooltip` div follows cursor immediately (no debounce, no size threshold)
+  - Shows `Unit_Nm` (bold) + full agency label (muted); edge-aware positioning
+  - Parent context line ("within Bighorn National Forest") shown when top feature is a `Category=Designation` polygon overlying a Fee/Proclamation polygon — uses `findParentUnit(e.features)`
+  - `hideTooltip()` called on `mouseleave` and when cursor leaves fill layer
+  - _Test: hover Cloud Peak Wilderness → shows "within Bighorn National Forest"; hover BLM parcel → no parent line_
+
+- [x] **1.8 — Click panel** _(pre-existing, confirmed 2026-05-05)_
+  - Full info panel already implemented: slides in from right, shows unit name, agency badge (colored), acreage, state
+  - Parent context ("within Bighorn National Forest") shown below title for Designation polygons — uses `queryRenderedFeatures` at click point so all overlapping polygons are available
+  - `findParentUnit()` shared helper: checks if top feature is Designation, finds underlying Fee/Proclamation sibling with different Unit_Nm
+  - Handles empty state gracefully ("No coverage yet") when story data files are absent
+  - `Promise.all` for data files now has `.catch(() => null)` guard — no silent failures during local dev
+  - Close button, Escape key, and click-on-empty all close panel
+  - Selected unit gets persistent white outline (`padus-fws-selected` layer)
+  - Foundation for Phase 3: story cards section already wired, waits on `stories.json`
+
+- [ ] **1.9 — Production deploy**
+  - Upload `pad-us-wy.pmtiles` to Cloudflare R2 (confirm size, bucket, public URL)
+  - Deploy `public/` to Cloudflare Pages
+  - Update map tile URL in `index.html` from localhost to R2
+  - Set `Cache-Control: public, max-age=86400` on R2 responses
+  - _Test: live Pages URL loads, all interactions work, no localhost references remain_
+
+- [ ] **1.10 — Commit and document**
+  - Commit all Phase 1 code
+  - Note exact pipeline commands used for Wyoming so any state can repeat them:
+    ```
+    # 1. GDB → GeoJSON
+    scripts/venv/Scripts/python.exe scripts/gdb_to_geojson.py data/<STATE>.zip data/pad-us-<st>.geojson
+    # 2. GeoJSON → MBTiles (WSL)
+    tippecanoe -o data/pad-us-<st>.mbtiles -z14 -Z4 -l padus --drop-densest-as-needed data/pad-us-<st>.geojson
+    # 3. MBTiles → PMTiles (WSL)
+    pmtiles convert data/pad-us-<st>.mbtiles data/pad-us-<st>.pmtiles
+    # 4. Delete intermediate MBTiles
+    rm data/pad-us-<st>.mbtiles
+    ```
+
+---
+
+## Phase 2 — At-Risk Border Layer
+
+**Goal:** Spectrum of risk-level outlines driven by real legislation and BLM administrative data.
+
+- [ ] **2.1 — MapLibre risk layer (rendering first, data second)**
+  - Add `padus-risk` line layer sourced from `at-risk.geojson`
+  - Implement 7-style border spectrum via `match` on `risk_level`
+  - Seed with hand-crafted GeoJSON of 3–5 known Wyoming parcels for visual testing
+  - _Test: all 7 border styles render correctly at different zoom levels_
+
+- [ ] **2.2 — PAD-US unit name index builder**
+  - `scripts/build_name_index.py`: reads PAD-US GeoJSON → writes `data/unit-name-index.json`
+  - Index: unit name → feature IDs, total acres, agency, bounding box
+  - _Test: index contains expected Wyoming units (Bridger-Teton, Thunder Basin, Grand Teton, etc.)_
+
+- [ ] **2.3 — BLM NLCS baseline disposal layer**
+  - Download BLM NLCS data, filter Wyoming disposal-designated parcels
+  - Add as "Baseline" risk level to `at-risk.geojson`
+  - _Test: known disposal-designated parcels appear on map with baseline styling_
+
+- [ ] **2.4 — Congress.gov API fetcher**
+  - `scripts/fetch_bills.py`: daily query for land-related bills, outputs `data/bills-raw.json`
+  - _Test: run manually → >0 relevant bills for past 30 days, no rate limit errors_
+
+- [ ] **2.5 — Bill text extractor + name matcher**
+  - `scripts/match_bills.py`: fetches bill text, runs name-index lookup, outputs `data/pending-review.json`
+  - Exact match / fuzzy match / PLSS flagging
+  - _Test: known bill referencing a Wyoming unit → correct match; unrelated bill → no false positives_
+
+- [ ] **2.6 — Risk level classifier**
+  - `scripts/classify_risk.py`: bill status → risk level (1–5) + escalation rules
+  - _Test: committee-passed bill → level 2; must-pass rider → minimum level 3_
+
+- [ ] **2.7 — Human review script**
+  - `scripts/review_at_risk.py`: CLI steps through `pending-review.json`, accept/reject
+  - Accepted → `at-risk.geojson`; rejected → `false-positives.json`
+  - _Test: review batch of 10, verify geojson updates correctly_
+
+- [ ] **2.8 — at-risk.geojson generator**
+  - `scripts/generate_at_risk.py`: joins reviewed matches to PAD-US geometries, merges manual overrides
+  - _Test: valid GeoJSON, loads in browser, all risk levels render correctly_
+
+- [ ] **2.9 — BLM ePlanning monitor**
+  - `scripts/fetch_eplanning.py`: queries BLM ePlanning for disposal-category projects in Wyoming
+  - Same name-matcher pipeline, tagged "Administrative" risk level
+  - _Test: at least one Wyoming disposal project returned; appears on map with admin styling_
+
+- [ ] **2.10 — GitHub Actions automation**
+  - `.github/workflows/update-at-risk.yml`: daily cron → fetch → match → classify → generate → R2
+  - High-confidence matches auto-publish; low-confidence queue for review
+  - _Test: manual trigger → full pipeline under 5 min → R2 updates → map reflects changes_
+
+---
+
+## Phase 3 — News Pin Layer
+
+**Goal:** Clickable dot markers where active news coverage exists, linked to specific land units.
+
+- [ ] **3.1 — RSS source list**
+  - Curate 8–12 feeds: High Country News, Wilderness Society, Conservation Lands Foundation, Center for Western Priorities, National Wildlife Federation, BLM news, USFS news
+  - Store as `scripts/rss-sources.json` (hardcoded, never external)
+  - _Test: manually fetch each feed → valid RSS/Atom_
+
+- [ ] **3.2 — RSS fetcher**
+  - `scripts/fetch_news.py`: fetches all feeds, deduplicates by URL, outputs `data/stories-raw.json`
+  - _Test: >0 stories returned, no duplicate URLs_
+
+- [ ] **3.3 — Geographic tagger**
+  - `scripts/tag_stories.py`: scans title + description against unit name index
+  - Outputs `data/stories-tagged.json`; unmatched stories discarded
+  - _Test: known Bridger-Teton story → correct tag; generic story → discarded_
+
+- [ ] **3.4 — stories.json generator + review gate**
+  - `scripts/generate_stories.py`: joins tagged stories with unit centroids → `data/stories.json`
+  - Lightweight CLI review step
+  - _Test: valid GeoJSON points, correct lat/lng for each unit_
+
+- [ ] **3.5 — Pin layer in MapLibre**
+  - `padus-news` symbol layer: dot markers, clustered at low zoom
+  - Click → panel shows title, source, date, link
+  - _Test: pins over correct areas; clustering at zoom 5; individual at zoom 10+_
+
+- [ ] **3.6 — GitHub Actions automation**
+  - `.github/workflows/update-news.yml`: daily cron → fetch → tag → generate → R2
+  - _Test: manual trigger → `stories.json` on R2 updates_
+
+---
+
+## Phase 4 — UX Polish & Advocacy Features
+
+**Goal:** Shareable, actionable, credible enough for journalists and advocates.
+
+- [ ] **4.1 — Click panel enrichment**
+  - `data/unit-descriptions.json`: plain-language descriptions for top 50 Wyoming units
+  - Panel shows: name, agency, acreage, category, description, risk level, related news
+  - _Test: click Bridger-Teton → description appears; unnamed BLM parcel → graceful fallback_
+
+- [ ] **4.2 — Mobile layout**
+  - Legend collapses to toggle button on small screens
+  - Click panel slides up from bottom on mobile
+  - _Test: iPhone Safari, Android Chrome_
+
+- [ ] **4.3 — Embed code**
+  - "Share / Embed" button copies `<iframe>` snippet to clipboard
+  - _Test: embed in plain HTML page, tiles load via R2 CORS headers_
+
+- [ ] **4.4 — Active comment period links**
+  - `data/comment-periods.json`: scraped from BLM ePlanning, updated by pipeline
+  - "Submit a Comment →" link in click panel when active period exists
+  - _Test: one active Wyoming comment period → link appears in correct panel_
+
+- [ ] **4.5 — Representative lookup**
+  - Click panel links to correct House member + Senators on congress.gov for parcel's state
+  - No personal data, no API key, direct links only
+  - _Test: click Wyoming parcel → links point to correct WY delegation_
+
+---
+
+## Notes
+
+- All steps follow PROPOSAL.md for design rationale
+- Each step should pass its own test before the next step begins
+- Free tier limits tracked in PROPOSAL.md — check before any new metered resource
+- `git push` requires explicit user confirmation per CLAUDE.md rules
+- Never commit PMTiles, GeoJSON, or zip files — R2 only

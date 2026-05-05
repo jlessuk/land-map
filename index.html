@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Public Lands Map</title>
+</head>
+<body>
+
+  <div id="map"></div>
+  <div id="tooltip"></div>
+
+  <div id="info-panel">
+    <div id="info-panel-header">
+      <div>
+        <div id="info-panel-title">Unit Name</div>
+        <div id="info-panel-parent"></div>
+        <div id="info-panel-agency">Fish &amp; Wildlife Service</div>
+      </div>
+      <button id="info-panel-close" aria-label="Close">&#x2715;</button>
+    </div>
+    <div id="info-panel-body">
+      <div id="info-panel-meta"></div>
+
+      <div id="info-panel-parent-notice" style="display:none; font-size:11px; color:#444; background:#f8f9fa; border:1px solid #e2e8f0; border-left:3px solid #2a6496; padding:8px 12px; border-radius:4px; margin-bottom:16px; line-height:1.4;"></div>
+
+      <div id="info-panel-empty" style="display:none">No coverage for this unit yet.</div>
+
+      <div id="info-panel-static">
+        <div id="info-panel-summary"></div>
+        <div class="panel-section-heading">Learn more</div>
+        <ul id="info-panel-links"></ul>
+      </div>
+
+      <hr class="panel-section-divider" id="info-panel-divider" />
+
+      <div id="info-panel-news">
+        <div class="panel-section-heading">In the news</div>
+        <div id="info-panel-story-cards"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="legend">
+    <div id="legend-header">
+      <h3>Managing Agency</h3>
+      <label id="toggle-all-label">
+        <input type="checkbox" id="toggle-all" checked />
+        All
+      </label>
+    </div>
+  </div>
+
+  <!-- Entry point for Vite -->
+  <script type="module" src="/src/app.js"></script>
+
+</body>
+</html>

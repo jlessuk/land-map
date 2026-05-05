@@ -22,7 +22,13 @@ KEEP_FIELDS = [
     "Mang_Type",  # FED, STA (state), LOC (local), PVT, etc.
     "GIS_Acres",  # polygon acreage
     "State_Nm",   # state name
-    "Category",   # Fee, Easement, Proclamation, Marine
+    "Category",   # Fee, Easement, Proclamation, Marine, Designation
+    "Des_Tp",     # designation type code — present on Category=Designation features, null otherwise
+                  # e.g. "WA" (Wilderness Area), "WSA" (Wilderness Study Area),
+                  # "IRA" (Inventoried Roadless Area), "NRA" (National Recreation Area)
+                  # Frontend has a lookup table (DES_TP_LABELS) to expand these to full names.
+                  # Note: d_Des_Tp (the decoded full-text version) is also available in the GDB
+                  # if we ever want to drop the JS lookup — for now the code is leaner in tiles.
 ]
 
 # Layer preference order — Combined is best; fall back to Fee if not present

@@ -1,0 +1,82 @@
+import { state, RISK_TAGS } from './state.js';
+
+export const GROUPS = [
+  { id: "blm",    label: "BLM",                 color: "#D4A843", names: ["BLM"] },
+  { id: "usfs",   label: "US Forest Service",    color: "#8DB33A", names: ["USFS"] },
+  { id: "nps",    label: "National Park Service", color: "#2D5A27", names: ["NPS"] },
+  { id: "fws",    label: "Fish & Wildlife",       color: "#4A9B8E", names: ["FWS"] },
+  { id: "usbr",   label: "Bureau of Reclamation", color: "#4A7BA7", names: ["USBR"] },
+  { id: "dod",    label: "Dept. of Defense",      color: "#777777", names: ["DOD"] },
+  { id: "othf",   label: "Other Federal",         color: "#A07840", names: ["OTHF"] },
+  { id: "tribal", label: "Tribal",                color: "#C4956A", names: ["TRIB"] },
+  null,
+  { id: "state",  label: "State Agencies",        color: "#5B8DB8", names: ["SLB", "SFW", "SPR", "OTHS"] },
+  { id: "local",  label: "Local Government",      color: "#8A8A60", names: ["CITY", "CNTY", "REG"] },
+  { id: "other",  label: "Other / NGO / Joint",   color: "#CCCCCC", names: ["NGO", "NRCS", "JNT", "UNK", "PVT"] },
+];
+
+export const DES_TP_LABELS = {
+  "WA":    "Wilderness Area", "WSA":   "Wilderness Study Area", "IRA":   "Inventoried Roadless Area",
+  "NRA":   "National Recreation Area", "WSR":   "Wild and Scenic River", "RNA":   "Research Natural Area",
+  "ACEC":  "Area of Critical Environmental Concern", "SRMA":  "Special Recreation Management Area",
+  "NM":    "National Monument", "NP":    "National Park", "NPS":   "National Preserve",
+  "NHS":   "National Historic Site", "NHP":   "National Historical Park", "NWR":   "National Wildlife Refuge",
+  "NG":    "National Grassland", "MIL":   "Military Reservation", "HCA":   "Habitat Conservation Area",
+  "OHWM":  "Ordinary High Water Mark", "SWA":   "State Wildlife Area", "SP":    "State Park",
+  "SF":    "State Forest", "SB":    "State Beach", "TRIBL": "Tribal Land", "OTH":   "Other Designation",
+};
+
+export function formatDesType(desTp) {
+  if (!desTp) return null;
+  return DES_TP_LABELS[desTp] || desTp;
+}
+
+export function findParentUnit(primaryProps, pool) {
+  if (!pool || !primaryProps) return null;
+  if (primaryProps.Category !== "Designation") return null;
+  for (const f of pool) {
+    const cat = f.properties.Category;
+    if ((cat === "Fee" || cat === "Proclamation") && f.properties.Unit_Nm !== primaryProps.Unit_Nm) {
+      return f.properties;
+    }
+  }
+  return null;
+}
+
+export const agencyColors = {};
+for (const g of GROUPS) {
+  if (g) for (const name of g.names) agencyColors[name] = g.color;
+}
+
+export function getAgencyLabel(code) {
+  for (const g of GROUPS) {
+    if (g && g.names.includes(code)) return g.label;
+  }
+  return code;
+}
+
+export async function loadData() {
+  try {
+    const [units, stories, byUnit] = await Promise.all([
+      fetch("/data/units-wy.json").then(r => r.json()),
+      fetch("/data/stories.json").then(r => r.json()),
+      fetch("/data/stories-by-unit.json").then(r => r.json())
+    ]);
+    
+    state.unitsData = units;
+    state.storiesData = Object.fromEntries(stories.map(s => [s.id, s]));
+    state.storiesByUnit = byUnit;
+
+    for (const [unitName, ids] of Object.entries(byUnit)) {
+      const isRisk = ids.some(id => {
+        const s = state.storiesData[id];
+        return s && s.tags.some(t => RISK_TAGS.has(t));
+      });
+      (isRisk ? state.riskUnits : state.newsUnits).push(unitName);
+    }
+    return true;
+  } catch (err) {
+    console.error("Failed to load data", err);
+    return false;
+  }
+}

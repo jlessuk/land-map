@@ -1,0 +1,132 @@
+[
+  {
+    "id": "story-001",
+    "unit_name": "Teton National Forest",
+    "headline": "Bridger-Teton National Forest releases draft assessment, seeks public comment on forest plan revision",
+    "source": "TRCP",
+    "url": "https://www.trcp.org/2025/08/19/the-bridger-teton-national-forest-released-a-plan-revision-assessment-for-public-comment-why-do-sportspeople-need-to-engage/",
+    "date": "2025-08-19",
+    "tags": ["forest-plan", "public-comment"],
+    "approved": true
+  },
+  {
+    "id": "story-002",
+    "unit_name": "Teton National Forest",
+    "headline": "Forest Service looks to public land and local tax dollars to house its workers",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/forest-service-looks-to-public-land-local-tax-dollars-to-house-its-workers/",
+    "date": "2025-10-01",
+    "tags": ["infrastructure", "housing"],
+    "approved": true
+  },
+  {
+    "id": "story-003",
+    "unit_name": "Teton National Forest",
+    "headline": "Proposed federal public land sale could hit Wyoming's largest national forest",
+    "source": "Wyoming Public Media",
+    "url": "https://www.wyomingpublicmedia.org/natural-resources-energy/2025-06-23/proposed-federal-public-land-sale-could-hit-btnf",
+    "date": "2025-06-23",
+    "tags": ["sale-risk", "legislation"],
+    "approved": true
+  },
+  {
+    "id": "story-004",
+    "unit_name": "Teton National Forest",
+    "headline": "Map shows iconic Wyoming landscapes could be developed under GOP budget and land sale plan",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/map-shows-iconic-wyoming-landscapes-could-be-developed-under-gop-budget-land-sale-plan/",
+    "date": "2025-06-20",
+    "tags": ["sale-risk", "legislation"],
+    "approved": true
+  },
+  {
+    "id": "story-005",
+    "unit_name": "National Elk Refuge",
+    "headline": "National Elk Refuge will stake out the future of feeding; legal challenges all but certain",
+    "source": "Wyoming News",
+    "url": "https://www.wyomingnews.com/rawlinstimes/rawlinstimes/national-elk-refuge-will-stake-out-the-future-of-feeding-legal-challenges-all-but-certain/article_cc6f8c68-08b2-11ef-b99b-e7ca1b7ad12a.html",
+    "date": "2024-05-01",
+    "tags": ["wildlife-management", "feeding-program"],
+    "approved": true
+  },
+  {
+    "id": "story-006",
+    "unit_name": "National Elk Refuge",
+    "headline": "Record warmth and open slopes give Wyoming's fed elk a reprieve from advancing deadly disease",
+    "source": "Wyoming News",
+    "url": "https://www.wyomingnews.com/news/local_news/record-warmth-open-slopes-give-wyoming-s-fed-elk-a-reprieve-from-advancing-deadly-disease/article_44f17fc2-a48c-439f-83c0-8f3df41bc9f2.html",
+    "date": "2026-03-15",
+    "tags": ["wildlife-management", "disease"],
+    "approved": true
+  },
+  {
+    "id": "story-007",
+    "unit_name": "Seedskadee National Wildlife Refuge",
+    "headline": "Report: Wildlife Refuge System 'at risk' with no units fully resourced amid DOGE uncertainty",
+    "source": "Oil City News",
+    "url": "https://oilcity.news/wyoming/2025/04/19/report-wildlife-refuge-system-at-risk-with-no-units-fully-resourced-amid-doge-uncertainty/",
+    "date": "2025-04-19",
+    "tags": ["budget-cut", "staffing"],
+    "approved": true
+  },
+  {
+    "id": "story-008",
+    "unit_name": "Yellowstone National Park",
+    "headline": "Yellowstone Breaks Visitor Records Amid Historic Budget Cuts",
+    "source": "Mountain Journal",
+    "url": "https://mountainjournal.org/yellowstone-breaks-visitor-records-amid-historic-budget-cuts/",
+    "date": "2025-06-20",
+    "tags": ["budget-cut", "staffing"],
+    "approved": true
+  },
+  {
+    "id": "story-009",
+    "unit_name": "Teton National Forest",
+    "headline": "Nonprofit hires let-go Bridger-Teton workers for summer forest projects",
+    "source": "Wyoming Public Media",
+    "url": "https://www.wyomingpublicmedia.org/natural-resources-energy/2025-04-17/nonprofit-hires-let-go-bridger-teton-workers-for-summer-forest-projects",
+    "date": "2025-04-17",
+    "tags": ["budget-cut", "staffing"],
+    "approved": true
+  },
+  {
+    "id": "story-010",
+    "unit_name": "Teton National Forest",
+    "headline": "'Forest Corps' aids an understaffed Bridger-Teton",
+    "source": "KHOL 89.1 FM",
+    "url": "https://891khol.org/forest-corps-aids-an-understaffed-bridger-teton/",
+    "date": "2025-07-28",
+    "tags": ["budget-cut", "staffing"],
+    "approved": true
+  },
+  {
+    "id": "story-011",
+    "unit_name": "Teton National Forest",
+    "headline": "A year post-DOGE, Wyoming forest workers still feel uncertainty and chaos",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/a-year-post-doge-wyoming-forest-workers-still-feel-uncertainty-and-chaos/",
+    "date": "2026-04-30",
+    "tags": ["budget-cut", "staffing"],
+    "approved": true
+  },
+  {
+    "id": "story-012",
+    "unit_name": "Rock Springs Field Office",
+    "headline": "'Energy dominance' meets migration: All Wyoming corridors overlap with proposed oil and gas leases",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/energy-dominance-meets-migration-all-wyoming-corridors-overlap-with-proposed-oil-and-gas-leases/",
+    "date": "2025-10-24",
+    "tags": ["wildlife-management", "legislation"],
+    "approved": true
+  },
+  {
+    "id": "story-013",
+    "unit_name": "Rock Springs Field Office",
+    "headline": "BLM deletes contested, off-limits 'Golden Triangle' parcels from upcoming Wyoming oil and gas auction",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/blm-deletes-contested-off-limits-golden-triangle-parcels-from-upcoming-wyoming-oil-and-gas-auction/",
+    "date": "2025-12-22",
+    "tags": ["wildlife-management", "legislation"],
+    "approved": true
+  }
+]

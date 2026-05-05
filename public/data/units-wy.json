@@ -1,0 +1,256 @@
+{
+  "Yellowstone National Park": {
+    "summary": "Established in 1872 as the world's first national park, Yellowstone spans 2.2 million acres across Wyoming, Montana, and Idaho. It sits atop one of Earth's largest active supervolcanoes and contains more than half of the world's geothermal features, including Old Faithful. The park supports the most intact large-mammal ecosystem in the contiguous United States.",
+    "links": [
+      { "label": "NPS: Yellowstone", "url": "https://www.nps.gov/yell/index.htm" },
+      { "label": "Yellowstone geothermal & geology", "url": "https://www.nps.gov/yell/learn/nature/geology.htm" }
+    ]
+  },
+  "Grand Teton National Park": {
+    "summary": "Grand Teton National Park protects 310,000 acres of the Teton Range and the upper Snake River valley in northwestern Wyoming. The jagged peaks rise over 7,000 feet above the valley floor and provide habitat for grizzly bears, wolves, and one of the last wild bison herds in the US. The park is managed in close coordination with the adjacent National Elk Refuge and Bridger-Teton National Forest.",
+    "links": [
+      { "label": "NPS: Grand Teton", "url": "https://www.nps.gov/grte/index.htm" }
+    ]
+  },
+  "John D. Rockefeller, Jr., Memorial Parkway": {
+    "summary": "This 23,700-acre parkway corridor connects Grand Teton and Yellowstone national parks and was designated in 1972 to honor Rockefeller's philanthropy in preserving the Jackson Hole area. It preserves the scenic and ecological linkage between the two parks and is managed by the NPS as a unit of the national park system.",
+    "links": [
+      { "label": "NPS: Rockefeller Parkway", "url": "https://www.nps.gov/jodr/index.htm" }
+    ]
+  },
+  "Bighorn Canyon National Recreation Area": {
+    "summary": "Straddling the Wyoming-Montana border, Bighorn Canyon NRA encompasses 120,000 acres centered on the reservoir formed by Yellowtail Dam on the Bighorn River. The dramatic canyon walls rise up to 1,000 feet, and the area preserves wild horse herds descended from horses released in the early 20th century.",
+    "links": [
+      { "label": "NPS: Bighorn Canyon", "url": "https://www.nps.gov/bica/index.htm" }
+    ]
+  },
+  "Fossil Butte National Monument": {
+    "summary": "Located in Kemmerer in southwestern Wyoming, Fossil Butte protects one of the world's richest deposits of freshwater fish fossils from the Eocene epoch, roughly 52 million years ago. The Green River Formation here has yielded exceptionally preserved fish, insects, plants, birds, and mammals that provide a detailed snapshot of a subtropical lake ecosystem.",
+    "links": [
+      { "label": "NPS: Fossil Butte", "url": "https://www.nps.gov/fobu/index.htm" }
+    ]
+  },
+  "Devils Tower National Monument": {
+    "summary": "America's first national monument (1906), Devils Tower is a 1,267-foot igneous intrusion rising from the Belle Fourche River valley in northeastern Wyoming. It is a sacred site for more than 20 Native American tribes and one of the country's premier technical climbing destinations. The monument protects 1,350 acres of prairie and forest surrounding the tower.",
+    "links": [
+      { "label": "NPS: Devils Tower", "url": "https://www.nps.gov/deto/index.htm" }
+    ]
+  },
+  "Fort Laramie National Historic Site": {
+    "summary": "Fort Laramie was the most significant US military post on the Northern Plains, playing a central role in westward migration along the Oregon, California, and Mormon trails, and in the treaty negotiations and wars that shaped the American West. The site preserves 22 structures and 830 acres in southeastern Wyoming at the confluence of the Laramie and North Platte rivers.",
+    "links": [
+      { "label": "NPS: Fort Laramie", "url": "https://www.nps.gov/fola/index.htm" }
+    ]
+  },
+
+  "Shoshone National Forest": {
+    "summary": "Established in 1891 as the first national forest in the United States, the Shoshone covers 2.5 million acres along Wyoming's western border. It encompasses five wilderness areas including the Washakie and North Absaroka Wilderness, and provides crucial habitat for grizzly bears in the Greater Yellowstone Ecosystem. The forest borders Yellowstone National Park to the west.",
+    "links": [
+      { "label": "USFS: Shoshone National Forest", "url": "https://www.fs.usda.gov/shoshone" }
+    ]
+  },
+  "Bridger National Forest": {
+    "summary": "The Bridger National Forest covers 1.7 million acres in western Wyoming, including the Wind River Range — home to the largest glaciers in the contiguous US and the Bridger Wilderness, one of the most-visited wilderness areas in the country. The forest is jointly administered with the Teton National Forest as the Bridger-Teton National Forest.",
+    "links": [
+      { "label": "USFS: Bridger-Teton National Forest", "url": "https://www.fs.usda.gov/btnf" }
+    ]
+  },
+  "Teton National Forest": {
+    "summary": "The Teton National Forest spans 1.7 million acres of the Wyoming Range and Gros Ventre Mountains surrounding Jackson Hole. It is jointly administered with the Bridger National Forest as the Bridger-Teton National Forest and contains the Gros Ventre and Teton Wildernesses. The forest is central to wildlife corridors connecting Yellowstone and Grand Teton ecosystems.",
+    "links": [
+      { "label": "USFS: Bridger-Teton National Forest", "url": "https://www.fs.usda.gov/btnf" }
+    ]
+  },
+  "Bighorn National Forest": {
+    "summary": "The Bighorn National Forest covers 1.1 million acres in the Bighorn Mountains of north-central Wyoming. It contains the Cloud Peak Wilderness, Wyoming's most-visited wilderness, and supports a diverse mix of alpine lakes, old-growth forests, and high-elevation meadows. The Medicine Wheel National Historic Landmark — a 75-foot ceremonial stone circle sacred to many Plains tribes — sits within the forest.",
+    "links": [
+      { "label": "USFS: Bighorn National Forest", "url": "https://www.fs.usda.gov/bighorn" }
+    ]
+  },
+  "Medicine Bow National Forest": {
+    "summary": "Covering 1.1 million acres across southeastern Wyoming and a small portion of Colorado, the Medicine Bow National Forest includes the Snowy Range and Sierra Madre mountains. The forest contains four wilderness areas and is the headwaters of several major river systems. It faces ongoing challenges from mountain pine beetle mortality and wind energy development on adjacent private land.",
+    "links": [
+      { "label": "USFS: Medicine Bow-Routt National Forest", "url": "https://www.fs.usda.gov/mbr" }
+    ]
+  },
+  "Targhee National Forest": {
+    "summary": "The Targhee National Forest covers the western slopes of the Teton Range in Idaho and Wyoming. Jointly administered with the Caribou National Forest, it provides the western approach to the Tetons and contains the Jedediah Smith and Winegar Hole Wilderness Areas. The forest is a critical linkage zone for grizzly bears and gray wolves moving between Yellowstone and central Idaho.",
+    "links": [
+      { "label": "USFS: Caribou-Targhee National Forest", "url": "https://www.fs.usda.gov/ctnf" }
+    ]
+  },
+  "Black Hills National Forest": {
+    "summary": "The Black Hills National Forest covers 1.25 million acres straddling the Wyoming-South Dakota border. Wyoming portions lie in Crook and Weston counties and support ponderosa pine forests, limestone canyons, and significant archaeological sites. The forest is managed for timber, recreation, and watershed protection.",
+    "links": [
+      { "label": "USFS: Black Hills National Forest", "url": "https://www.fs.usda.gov/blackhills" }
+    ]
+  },
+  "Thunder Basin National Grassland": {
+    "summary": "Thunder Basin is Wyoming's largest national grassland at 572,000 acres in the Powder River Basin. It supports the largest black-tailed prairie dog colonies in the state, provides critical habitat for swift foxes and black-footed ferrets, and is open to oil, gas, and coal development as part of multiple-use management.",
+    "links": [
+      { "label": "USFS: Thunder Basin National Grassland", "url": "https://www.fs.usda.gov/detail/mbr/landmanagement/resourcemanagement/?cid=stelprdb5194116" }
+    ]
+  },
+
+  "Rock Springs Field Office": {
+    "summary": "The BLM Rock Springs Field Office administers 3.6 million acres of public land in southwestern Wyoming's Sweetwater and Sublette counties, making it the largest BLM field office in the state. The area includes the Red Desert, one of the largest unprotected wild areas in the lower 48 states, and is a major production zone for trona, oil, gas, and uranium.",
+    "links": [
+      { "label": "BLM: Rock Springs Field Office", "url": "https://www.blm.gov/office/rock-springs-field-office" }
+    ]
+  },
+  "Rawlins Field Office": {
+    "summary": "The BLM Rawlins Field Office manages 3.5 million acres in south-central Wyoming's Carbon and Sweetwater counties, encompassing the Great Divide Basin, a vast endorheic drainage with no outlet to the sea. The area supports one of the largest pronghorn migrations in North America and significant wind energy development along the Continental Divide.",
+    "links": [
+      { "label": "BLM: Rawlins Field Office", "url": "https://www.blm.gov/office/rawlins-field-office" }
+    ]
+  },
+  "Lander Field Office": {
+    "summary": "The BLM Lander Field Office manages 2.4 million acres in west-central Wyoming, including portions of the Wind River and Owl Creek mountains and the Lander Front. The office oversees the Honeycomb Buttes wilderness study area, significant sage-grouse habitat, and oil and gas leasing in the Pinedale Anticline.",
+    "links": [
+      { "label": "BLM: Lander Field Office", "url": "https://www.blm.gov/office/lander-field-office" }
+    ]
+  },
+  "Worland Field Office": {
+    "summary": "The BLM Worland Field Office manages 2.1 million acres in north-central Wyoming's Bighorn Basin, a semi-arid landscape rich in oil and gas reserves. The area includes the Bighorn River corridor, significant paleontological resources including abundant dinosaur fossils, and critical winter range for elk, deer, and bighorn sheep.",
+    "links": [
+      { "label": "BLM: Worland Field Office", "url": "https://www.blm.gov/office/worland-field-office" }
+    ]
+  },
+  "Kemmerer Field Office": {
+    "summary": "The BLM Kemmerer Field Office manages 1.4 million acres in southwestern Wyoming, spanning the Wyoming and Salt River ranges and the Fossil Butte area. The office oversees substantial trona and coal development, extensive natural gas fields, and the Hams Fork and Oyster Ridge paleontological sites.",
+    "links": [
+      { "label": "BLM: Kemmerer Field Office", "url": "https://www.blm.gov/office/kemmerer-field-office" }
+    ]
+  },
+  "Casper Field Office": {
+    "summary": "The BLM Casper Field Office manages 1.4 million acres in east-central Wyoming's Natrona and Converse counties, centered on the North Platte River corridor. The area includes Pathfinder Reservoir, historic Oregon Trail landmarks, and significant sage-grouse breeding habitat on the Shirley Basin.",
+    "links": [
+      { "label": "BLM: Casper Field Office", "url": "https://www.blm.gov/office/casper-field-office" }
+    ]
+  },
+  "Cody Field Office": {
+    "summary": "The BLM Cody Field Office manages 1.1 million acres in northwestern Wyoming's Park County, bordering Yellowstone National Park. The office manages critical winter range for elk and bison that summer in Yellowstone, as well as oil and gas development in the Bighorn Basin and the South Fork of the Shoshone River corridor.",
+    "links": [
+      { "label": "BLM: Cody Field Office", "url": "https://www.blm.gov/office/cody-field-office" }
+    ]
+  },
+  "Pinedale Field Office": {
+    "summary": "The BLM Pinedale Field Office manages 925,000 acres in Sublette County, bordering the Wind River Range and the Bridger-Teton National Forest. The Pinedale Anticline and Jonah Field are among the most productive natural gas fields in the US, and the office navigates ongoing tension between energy development and one of the most important pronghorn migration corridors in North America.",
+    "links": [
+      { "label": "BLM: Pinedale Field Office", "url": "https://www.blm.gov/office/pinedale-field-office" }
+    ]
+  },
+  "Buffalo Field Office": {
+    "summary": "The BLM Buffalo Field Office manages 779,000 acres in northeastern Wyoming's Johnson and Campbell counties, part of the Powder River Basin — one of the most productive coalfields in the world. The office also manages historic sites along the Bozeman Trail and critical sage-grouse habitat on the Powder River Breaks.",
+    "links": [
+      { "label": "BLM: Buffalo Field Office", "url": "https://www.blm.gov/office/buffalo-field-office" }
+    ]
+  },
+  "Newcastle Field Office": {
+    "summary": "The BLM Newcastle Field Office manages 279,000 acres in Weston and Niobrara counties in northeastern Wyoming. The area includes oil and gas development in the Powder River Basin, significant coalbed methane production, and habitat for mule deer and wild turkeys in the pine forests near the Black Hills.",
+    "links": [
+      { "label": "BLM: Newcastle Field Office", "url": "https://www.blm.gov/office/newcastle-field-office" }
+    ]
+  },
+
+  "Pathfinder Reservoir": {
+    "summary": "Completed in 1909, Pathfinder Dam on the North Platte River was an early Bureau of Reclamation project designed to irrigate Wyoming and Nebraska farmland. The reservoir and its rocky granite shoreline support the adjacent Pathfinder National Wildlife Refuge and provide open-water habitat for migratory diving ducks and white pelicans.",
+    "links": [
+      { "label": "USBR: Pathfinder Dam & Reservoir", "url": "https://www.usbr.gov/projects/index.php?id=225" }
+    ]
+  },
+  "Buffalo Bill Reservoir State Park": {
+    "summary": "Buffalo Bill Reservoir, formed by Buffalo Bill Dam on the Shoshone River west of Cody, was completed in 1910 and was the tallest dam in the world at the time. The reservoir provides irrigation water to the Bighorn Basin and offers recreation in a dramatic canyon setting. It is operated by the Bureau of Reclamation.",
+    "links": [
+      { "label": "USBR: Buffalo Bill Dam", "url": "https://www.usbr.gov/projects/index.php?id=61" }
+    ]
+  },
+  "Fontenelle Reservoir": {
+    "summary": "Fontenelle Reservoir on the Green River in Lincoln County was completed in 1964 for irrigation, flood control, and recreation. The reservoir provides water to downstream agricultural users and is surrounded by BLM land managed for wildlife and energy resources.",
+    "links": [
+      { "label": "USBR: Fontenelle Dam", "url": "https://www.usbr.gov/projects/index.php?id=119" }
+    ]
+  },
+  "Alcova Reservoir": {
+    "summary": "Alcova Reservoir on the North Platte River in Natrona County was completed in 1938 as part of the North Platte Project for irrigation and power generation. The reservoir and adjacent Pathfinder Reservoir form the core of the BLM Casper Field Office's North Platte River corridor and support significant waterfowl use.",
+    "links": [
+      { "label": "USBR: Alcova Dam", "url": "https://www.usbr.gov/projects/index.php?id=7" }
+    ]
+  },
+
+  "National Guard Maneuver Training Center - Heavy Camp Guernsey": {
+    "summary": "Camp Guernsey in Platte County is Wyoming's primary National Guard training facility, covering nearly 79,000 acres along the North Platte River. The installation hosts maneuver training for Army National Guard units from across the region and also supports live-fire exercises. The camp's grasslands and river bottoms provide incidental habitat for mule deer and raptors.",
+    "links": [
+      { "label": "Camp Guernsey", "url": "https://www.campguernsey.com" }
+    ]
+  },
+  "Francis E. Warren Air Force Base": {
+    "summary": "F.E. Warren AFB near Cheyenne is one of three US Air Force bases hosting Minuteman III intercontinental ballistic missiles, with launch facilities spread across southeastern Wyoming, western Nebraska, and northeastern Colorado. It is also the oldest continuously active US military installation, established in 1867 as Fort D.A. Russell.",
+    "links": [
+      { "label": "F.E. Warren AFB", "url": "https://www.warren.af.mil" }
+    ]
+  },
+
+  "National Elk Refuge": {
+    "summary": "Established in 1912, the National Elk Refuge near Jackson provides critical winter range for the Jackson elk herd — one of the largest in North America, numbering up to 11,000 animals. The refuge also shelters bison, trumpeter swans, and bald eagles. Horse-drawn sleigh rides through the wintering elk are a signature winter attraction.",
+    "links": [
+      { "label": "FWS: National Elk Refuge", "url": "https://www.fws.gov/refuge/national-elk-refuge" },
+      { "label": "Sleigh rides & visitor info", "url": "https://www.fws.gov/refuge/national-elk-refuge/visit-us" }
+    ]
+  },
+  "Seedskadee National Wildlife Refuge": {
+    "summary": "Named from a Shoshone word for the Green River, Seedskadee was established in 1965 along 36 miles of the Green River in Sweetwater County. It sits on the Pacific Flyway and provides stopover habitat for migrating waterfowl, sandhill cranes, and shorebirds. Pronghorn, mule deer, and river otters also use the refuge year-round.",
+    "links": [
+      { "label": "FWS: Seedskadee NWR", "url": "https://www.fws.gov/refuge/seedskadee" }
+    ]
+  },
+  "Cokeville Meadows National Wildlife Refuge": {
+    "summary": "Established in 1997 in Lincoln County, Cokeville Meadows protects wetlands, meadows, and uplands in the upper Bear River watershed. The refuge is especially important for greater sandhill cranes and waterfowl staging during migration, and supports populations of moose and elk in adjacent sagebrush habitat.",
+    "links": [
+      { "label": "FWS: Cokeville Meadows NWR", "url": "https://www.fws.gov/refuge/cokeville-meadows" }
+    ]
+  },
+  "Bamforth National Wildlife Refuge": {
+    "summary": "One of three refuges on the Laramie Plains, Bamforth was established in 1932 around a shallow alkaline lake in Laramie County. The lake's chemistry supports dense invertebrate communities that attract large numbers of migrating shorebirds and waterfowl. Access is limited to protect nesting birds.",
+    "links": [
+      { "label": "FWS: Laramie Plains Refuges", "url": "https://www.fws.gov/refuge/hutton-lake" }
+    ]
+  },
+  "Hutton Lake National Wildlife Refuge": {
+    "summary": "Also established in 1932 on the Laramie Plains, Hutton Lake encompasses five small lakes and surrounding wetlands in Laramie County. The lakes are important nesting habitat for ducks, grebes, and avocets, and host thousands of shorebirds during spring and fall migration.",
+    "links": [
+      { "label": "FWS: Hutton Lake NWR", "url": "https://www.fws.gov/refuge/hutton-lake" }
+    ]
+  },
+  "Mortenson Lake National Wildlife Refuge": {
+    "summary": "Established in 1990 in Albany County, Mortenson Lake exists almost entirely to protect the Wyoming toad (Anaxyrus baxteri), one of the most endangered amphibians in North America. The species was thought extinct in the wild in the 1980s and survives today largely through captive breeding and reintroduction efforts on this refuge. Public access is severely restricted.",
+    "links": [
+      { "label": "FWS: Mortenson Lake NWR", "url": "https://www.fws.gov/refuge/mortenson-lake" },
+      { "label": "Wyoming toad recovery program", "url": "https://www.fws.gov/species/wyoming-toad-anaxyrus-baxteri" }
+    ]
+  },
+  "Pathfinder National Wildlife Refuge": {
+    "summary": "Established in 1928 around the margins of Pathfinder Reservoir in Natrona and Carbon counties, this refuge protects shoreline and island habitat critical for nesting white pelicans, double-crested cormorants, and great blue herons. It is one of the most important colonial waterbird nesting sites in Wyoming.",
+    "links": [
+      { "label": "FWS: Pathfinder NWR", "url": "https://www.fws.gov/refuge/pathfinder" }
+    ]
+  },
+  "Bear River Watershed Conservation Area": {
+    "summary": "A collection of wetland and grassland parcels in the upper Bear River watershed in Lincoln and Uinta counties, these lands were acquired to buffer and expand habitat around the Cokeville Meadows NWR. They provide nesting and foraging habitat for waterfowl, shorebirds, and sage-steppe species.",
+    "links": [
+      { "label": "FWS: Cokeville Meadows NWR (watershed context)", "url": "https://www.fws.gov/refuge/cokeville-meadows" }
+    ]
+  },
+  "Jackson National Fish Hatchery": {
+    "summary": "Located just north of Jackson, this hatchery produces Snake River fine-spotted cutthroat trout for stocking in rivers and streams across Wyoming and neighboring states. It is one of the few facilities specializing in this native subspecies, which faces pressure from hybridization with non-native rainbow trout.",
+    "links": [
+      { "label": "FWS: Jackson National Fish Hatchery", "url": "https://www.fws.gov/station/jackson-national-fish-hatchery" }
+    ]
+  },
+  "Saratoga National Fish Hatchery": {
+    "summary": "Situated on the North Platte River near Saratoga in Carbon County, this hatchery raises lake trout and other coldwater species to support fisheries restoration in Wyoming, Colorado, and Utah. Lake trout produced here are stocked in several high-elevation Wyoming reservoirs.",
+    "links": [
+      { "label": "FWS: Saratoga National Fish Hatchery", "url": "https://www.fws.gov/station/saratoga-national-fish-hatchery" }
+    ]
+  }
+}
