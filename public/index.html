@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Public Lands Map</title>
+
+  <!-- MapLibre GL JS v5.24.0 -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css"
+    integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+    crossorigin="anonymous"
+  />
+
   <style>
     * {
       margin: 0;
@@ -21,7 +30,6 @@
     #map {
       flex: 1;
       width: 100%;
-      background: #e8e4d9; /* placeholder color until map loads */
     }
   </style>
 </head>
@@ -29,8 +37,23 @@
 
   <div id="map"></div>
 
-  <!-- Step 1.2: MapLibre GL JS will be added here -->
-  <!-- Step 1.6: PMTiles plugin will be added here -->
+  <!-- MapLibre GL JS v5.24.0 -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"
+    integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp"
+    crossorigin="anonymous"
+  ></script>
+
+  <script>
+    const map = new maplibregl.Map({
+      container: "map",
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      center: [-98, 39],  // continental US
+      zoom: 4
+    });
+
+    // Step 1.6: PMTiles plugin and PAD-US source will be added here
+  </script>
 
 </body>
 </html>
