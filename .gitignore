@@ -1,0 +1,74 @@
+# ============================================================
+# LARGE DATA FILES — never commit, always use R2 for tiles
+# ============================================================
+data/*.geojson
+data/*.json.gz
+data/*.mbtiles
+data/*.pmtiles
+data/*.pbf
+data/*.zip
+data/*.shp
+data/*.shx
+data/*.dbf
+data/*.prj
+data/*.cpg
+
+# ============================================================
+# SECRETS & LOCAL CONFIG — never commit credentials
+# ============================================================
+.env
+.env.*
+*.env
+*secret*
+*secrets*
+*token*
+*credential*
+wrangler.toml          # may contain account IDs; add manually to repo only after stripping secrets
+
+# ============================================================
+# PYTHON
+# ============================================================
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+env/
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# ============================================================
+# NODE
+# ============================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp/
+.pnp.js
+
+# ============================================================
+# OS & EDITOR JUNK
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.suo
+*.user
+
+# ============================================================
+# LOGS & TEMP
+# ============================================================
+*.log
+logs/
+tmp/
+temp/
+.cache/
