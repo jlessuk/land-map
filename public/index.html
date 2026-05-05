@@ -44,15 +44,58 @@
     crossorigin="anonymous"
   ></script>
 
+  <!-- PMTiles JS v4.4.1 -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/pmtiles@4.4.1/dist/pmtiles.js"
+    integrity="sha384-iS2/cbFYol4NsEeda4mW6N/8wPMOT6pv2eY+GNYSJRqVC4nbJECP1+mg6D2T8wT/"
+    crossorigin="anonymous"
+  ></script>
+
   <script>
+    // Register the PMTiles protocol so MapLibre can stream tiles
+    // from a single static file instead of a tile server
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol("pmtiles", protocol.tile);
+
     const map = new maplibregl.Map({
       container: "map",
       style: "https://tiles.openfreemap.org/styles/liberty",
-      center: [-98, 39],  // continental US
-      zoom: 4
+      center: [-107.5, 43],  // Wyoming
+      zoom: 6
     });
 
-    // Step 1.6: PMTiles plugin and PAD-US source will be added here
+    map.on("load", () => {
+      // PAD-US Wyoming vector tiles from local PMTiles file
+      map.addSource("padus", {
+        type: "vector",
+        url: "pmtiles://http://localhost:8080/data/pad-us-wy.pmtiles"
+      });
+
+      // Basic fill layer — gray for now, agency colors come in Step 1.7
+      map.addLayer({
+        id: "padus-fill",
+        type: "fill",
+        source: "padus",
+        "source-layer": "padus",
+        paint: {
+          "fill-color": "#6a9e6a",
+          "fill-opacity": 0.5
+        }
+      });
+
+      // Thin border so polygon edges are visible
+      map.addLayer({
+        id: "padus-outline",
+        type: "line",
+        source: "padus",
+        "source-layer": "padus",
+        paint: {
+          "line-color": "#3a7a3a",
+          "line-width": 0.5,
+          "line-opacity": 0.6
+        }
+      });
+    });
   </script>
 
 </body>
