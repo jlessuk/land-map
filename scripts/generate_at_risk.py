@@ -25,8 +25,14 @@ import geopandas as gpd
 import shapely
 from shapely.validation import make_valid
 
-ROOT     = Path(__file__).resolve().parent.parent
-PADUS    = ROOT / "data" / "pad-us-wy.geojson"
+ROOT = Path(__file__).resolve().parent.parent
+
+# Use national GeoJSON if available; fall back to Wyoming for local dev.
+# Build national with: scripts/gdb_to_geojson.py <national-zip> data/pad-us-national.geojson
+_NATIONAL = ROOT / "data" / "pad-us-national.geojson"
+_WYOMING  = ROOT / "data" / "pad-us-wy.geojson"
+PADUS     = _NATIONAL if _NATIONAL.exists() else _WYOMING
+
 MATCHES  = ROOT / "data" / "reviewed-matches.json"
 OUT_PATH = ROOT / "public" / "data" / "at-risk.geojson"
 

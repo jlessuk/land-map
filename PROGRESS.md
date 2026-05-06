@@ -151,10 +151,21 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
     managed by this Montana-based BLM office along the state border.
   - _Test: valid GeoJSON, 2 features written, loads in browser correctly_
 
-- [ ] **2.9 — BLM ePlanning monitor**
-  - `scripts/fetch_eplanning.py`: queries BLM ePlanning for disposal-category projects in Wyoming
-  - Same name-matcher pipeline, tagged "Administrative" risk level
-  - _Test: at least one Wyoming disposal project returned; appears on map with admin styling_
+- [x] **2.9 — BLM ePlanning monitor** _(2026-05-05)_
+  - BLM ePlanning portal has no public API (fully client-side Power Apps Portal).
+  - Pivoted to **Federal Register API** (`federalregister.gov/api/v1`) — captures all formal
+    BLM NEPA publications (NOIs, scoping notices, draft/final EIS, RODs) which cover every
+    formal disposal proposal. Equivalent coverage, machine-readable, completely free.
+  - `scripts/fetch_eplanning.py`: queries Federal Register for BLM disposal/RMP/EIS documents
+    (11 search terms, 90-day lookback by default), deduplicates by document number, secondary
+    filter for disposal-relevance. Writes `data/eplanning-raw.json`.
+  - `scripts/match_eplanning.py`: matches Federal Register docs against unit-name-index.json
+    (exact + fuzzy), appends non-duplicate "Administrative" (risk_level=1) entries to
+    `data/reviewed-matches.json`. No separate review gate needed (official publications).
+  - `scripts/generate_at_risk.py` updated: now auto-selects national GeoJSON if present,
+    falls back to Wyoming for local dev.
+  - _Test: run fetch_eplanning.py → eplanning-raw.json has >0 docs; run match_eplanning.py →
+    any matched Wyoming units appear in reviewed-matches.json with risk_level=1_
 
 - [ ] **2.10 — GitHub Actions automation**
   - `.github/workflows/update-at-risk.yml`: daily cron → fetch → match → classify → generate → R2
@@ -227,6 +238,39 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
 
 ---
 
+## National Expansion
+
+Map has been updated to open on continental US (center `-98.5, 39.5`, zoom 4).
+The tile source still points to `pad-us-wy.pmtiles` — swap once national PMTiles is built:
+
+**Pipeline (run in WSL):**
+```bash
+# 1. Download national PAD-US GDB from USGS ScienceBase:
+#    https://www.sciencebase.gov/catalog/item/652ef041d34ee8d4a7d93bc5
+#    (~800 MB zip)
+
+# 2. GDB → GeoJSON  (Windows, from project root)
+scripts/venv/Scripts/python.exe scripts/gdb_to_geojson.py \
+  data/PADUS4_1_National_GDB.zip data/pad-us-national.geojson
+
+# 3. GeoJSON → MBTiles  (WSL)
+tippecanoe -o data/pad-us-national.mbtiles \
+  -z14 -Z4 -l padus --drop-densest-as-needed \
+  data/pad-us-national.geojson
+
+# 4. MBTiles → PMTiles  (WSL)
+pmtiles convert data/pad-us-national.mbtiles data/pad-us-national.pmtiles
+rm data/pad-us-national.mbtiles
+
+# 5. Upload to R2  (confirm size first — expect ~400 MB)
+#    Then update tile URL in src/map.js:
+#    pad-us-wy.pmtiles  →  pad-us-national.pmtiles
+```
+
+`scripts/generate_at_risk.py` auto-detects national GeoJSON if present; no change needed there.
+
+---
+
 ## Notes
 
 - All steps follow PROPOSAL.md for design rationale
@@ -234,3 +278,4 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
 - Free tier limits tracked in PROPOSAL.md — check before any new metered resource
 - `git push` requires explicit user confirmation per CLAUDE.md rules
 - Never commit PMTiles, GeoJSON, or zip files — R2 only
+- **Dev server:** use `npm run dev` (Vite, port 5173) — tiles load from R2, no local PMTiles issues

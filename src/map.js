@@ -90,14 +90,14 @@ export function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
-    center: [-107.5, 43],
-    zoom: 6
+    center: [-98.5, 39.5],   // continental US center
+    zoom: 4
   });
 
   map.on("load", () => {
     map.addSource("padus", {
       type: "vector",
-      url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-wy.pmtiles"
+      url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-national.pmtiles"
     });
 
     map.addLayer({
