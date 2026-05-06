@@ -103,9 +103,14 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
   - `data/baseline-disposal-wy.geojson` excluded from git (raw pipeline output); `public/data/at-risk.geojson` committed.
   - _Test: BLM field offices appear on map with dotted gray Baseline styling_
 
-- [ ] **2.4 — Congress.gov API fetcher**
-  - `scripts/fetch_bills.py`: daily query for land-related bills, outputs `data/bills-raw.json`
-  - _Test: run manually → >0 relevant bills for past 30 days, no rate limit errors_
+- [x] **2.4 — Congress.gov API fetcher** _(2026-05-05)_
+  - `scripts/fetch_bills.py`: fetches all 119th Congress bills updated in lookback window,
+    filters by 20 land-related title keywords (local filter — Congress.gov `query` param
+    does not actually filter results), deduplicates by bill ID.
+  - Requires free API key from https://api.congress.gov stored in `.env` as `CONGRESS_API_KEY`.
+  - 30-day test: 4,189 total bills → 45 land-related bills → `data/bills-raw.json` (23 KB)
+  - Daily pipeline usage: `--hours 24` for production cron
+  - _Test: 45 relevant bills returned for past 30 days, no rate limit errors, no false positives_
 
 - [ ] **2.5 — Bill text extractor + name matcher**
   - `scripts/match_bills.py`: fetches bill text, runs name-index lookup, outputs `data/pending-review.json`
