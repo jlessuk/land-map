@@ -1,0 +1,53 @@
+[
+  {
+    "bill_id": "119-SJRES-89",
+    "bill_title": "A joint resolution providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to \"Buffalo Field Office Record of Decision and Approved Resource Management Plan Amendment\".",
+    "unit_nm": "Buffalo Field Office",
+    "agency": "BLM",
+    "match_type": "exact",
+    "confidence": 1.0,
+    "risk_level": 3,
+    "risk_label": "High",
+    "latest_action_date": "2025-11-20",
+    "latest_action": "Indefinitely postponed by Senate by Unanimous Consent. (consideration: CR S8395)",
+    "congress": 119,
+    "type": "SJRES",
+    "number": "89",
+    "api_url": "https://api.congress.gov/v3/bill/119/sjres/89?format=json",
+    "context": "...val under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to “Buffalo Field Office Record of Decision and Approved Resource Management Plan Amendment”. U.S. Senate 2025-11-18 text/xml EN Pursuant to Tit..."
+  },
+  {
+    "bill_id": "119-HJRES-130",
+    "bill_title": "Providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to \"Buffalo Field Office Record of Decision and Approved Resource Management Plan Amendment\".",
+    "unit_nm": "Buffalo Field Office",
+    "agency": "BLM",
+    "match_type": "exact",
+    "confidence": 1.0,
+    "risk_level": 5,
+    "risk_label": "Active",
+    "latest_action_date": "2025-12-11",
+    "latest_action": "Became Public Law No: 119-51.",
+    "congress": 119,
+    "type": "HJRES",
+    "number": "130",
+    "api_url": "https://api.congress.gov/v3/bill/119/hjres/130?format=json",
+    "context": "...val under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to “Buffalo Field Office Record of Decision and Approved Resource Management Plan Amendment”. U.S. House of Representatives text/xml EN Pursuant..."
+  },
+  {
+    "bill_id": "119-SJRES-61",
+    "bill_title": "A joint resolution providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to \"Miles City Field Office Record of Decision and Approved Resource Management Plan Amendment\".",
+    "unit_nm": "Miles City Field Office",
+    "agency": "BLM",
+    "match_type": "exact",
+    "confidence": 1.0,
+    "risk_level": 2,
+    "risk_label": "Elevated",
+    "latest_action_date": "2025-10-07",
+    "latest_action": "Placed on Senate Legislative Calendar under General Orders. Calendar No. 179.",
+    "congress": 119,
+    "type": "SJRES",
+    "number": "61",
+    "api_url": "https://api.congress.gov/v3/bill/119/sjres/61?format=json",
+    "context": "...val under chapter 8 of title 5, United States Code, of the rule submitted by the Bureau of Land Management relating to “Miles City Field Office Record of Decision and Approved Resource Management Plan Amendment”. U.S. Senate 2025-10-07 text/xml EN Pursuant to Tit..."
+  }
+]

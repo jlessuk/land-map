@@ -142,9 +142,14 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
   - PLSS-only entries listed separately at end for manual identification.
   - _Test: CLI renders correctly, accept/reject/skip/quit all work, files save correctly_
 
-- [ ] **2.8 — at-risk.geojson generator**
-  - `scripts/generate_at_risk.py`: joins reviewed matches to PAD-US geometries, merges manual overrides
-  - _Test: valid GeoJSON, loads in browser, all risk levels render correctly_
+- [x] **2.8 — at-risk.geojson generator** _(2026-05-05)_
+  - `scripts/generate_at_risk.py`: loads reviewed-matches.json, deduplicates by unit (keeps
+    highest risk level), dissolves PAD-US geometries with same morphological closing logic as
+    build_test_at_risk.py, writes production public/data/at-risk.geojson.
+  - Buffalo Field Office: Level 5 (Active, Public Law 119-51), 1464->117 parts after closing.
+  - Miles City Field Office: Level 2 (Elevated), 92->20 parts. WY PAD-US contains parcels
+    managed by this Montana-based BLM office along the state border.
+  - _Test: valid GeoJSON, 2 features written, loads in browser correctly_
 
 - [ ] **2.9 — BLM ePlanning monitor**
   - `scripts/fetch_eplanning.py`: queries BLM ePlanning for disposal-category projects in Wyoming
