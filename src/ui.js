@@ -61,48 +61,65 @@ export function initLegend() {
   legendDivider2.className = "legend-divider";
   legend.appendChild(legendDivider2);
 
-  const storyHeading = document.createElement("div");
-  storyHeading.className = "legend-story-heading";
-  storyHeading.textContent = "Stories";
-  legend.appendChild(storyHeading);
+  const riskHeadingLabel = document.createElement("label");
+  riskHeadingLabel.className = "legend-story-heading";
+  riskHeadingLabel.style.display = "flex";
+  riskHeadingLabel.style.alignItems = "center";
+  riskHeadingLabel.style.cursor = "pointer";
 
-  const riskRow = document.createElement("label");
-  riskRow.className = "legend-story-row";
-  riskRow.style.paddingLeft = "0";
-  riskRow.style.cursor = "pointer";
+  const riskToggleCb = document.createElement("input");
+  riskToggleCb.type = "checkbox";
+  riskToggleCb.checked = true;
+  riskToggleCb.style.marginRight = "6px";
+  
+  const riskHeadingText = document.createElement("span");
+  riskHeadingText.textContent = "At-Risk Parcels";
+  
+  riskHeadingLabel.appendChild(riskToggleCb);
+  riskHeadingLabel.appendChild(riskHeadingText);
+  legend.appendChild(riskHeadingLabel);
 
-  const atRiskCb = document.createElement("input");
-  atRiskCb.type = "checkbox";
-  atRiskCb.style.cssText = "width:13px;height:13px;flex-shrink:0;cursor:pointer;accent-color:#8B3010;";
-
-  const riskDash = document.createElement("div");
-  riskDash.className = "legend-story-dash";
-  riskDash.style.background = "repeating-linear-gradient(to right,#7A3020 0px,#7A3020 4px,#FFB090 4px,#FFB090 7px)";
-
-  const riskSpan = document.createElement("span");
-  riskSpan.textContent = "At-risk legislation";
-
-  riskRow.appendChild(atRiskCb);
-  riskRow.appendChild(riskDash);
-  riskRow.appendChild(riskSpan);
-  legend.appendChild(riskRow);
-
-  atRiskCb.addEventListener("change", () => {
-    state.atRiskOnly = atRiskCb.checked;
+  riskToggleCb.addEventListener("change", () => {
+    state.showRiskLayer = riskToggleCb.checked;
     applyVisibility();
   });
 
-  const newsRow = document.createElement("div");
-  newsRow.className = "legend-story-row";
-  const newsDash = document.createElement("div");
-  newsDash.className = "legend-story-dash";
-  newsDash.style.background = "repeating-linear-gradient(to right,#2A3A60 0px,#2A3A60 4px,#FFF0A0 4px,#FFF0A0 7px)";
-  const newsSpan = document.createElement("span");
-  newsSpan.textContent = "In the news";
+  const riskStyles = [
+    { label: "Level 1: Watch", border: "1.5px dashed #D49A33", casing: "#FFD580" },
+    { label: "Level 2: Elevated", border: "2px solid #D48A1A", casing: "#FFC04D" },
+    { label: "Level 3: High", border: "3px solid #D46600", casing: "#FF9933" },
+    { label: "Level 4: Critical", border: "4px solid #CC3300", casing: "#FF6600" },
+    { label: "Level 5: Active", border: "5px solid #990000", casing: "#FF0000" },
+    { label: "Administrative", border: "2px dotted #4A7BA7", casing: "#A0C0E0" }
+  ];
 
-  newsRow.appendChild(newsDash);
-  newsRow.appendChild(newsSpan);
-  legend.appendChild(newsRow);
+  for (const style of riskStyles) {
+    const row = document.createElement("div");
+    row.className = "legend-story-row";
+    
+    const dash = document.createElement("div");
+    dash.className = "legend-story-dash";
+    dash.style.height = "8px";
+    dash.style.marginTop = "2px";
+    if (style.border) {
+      // Border style: casing color as background, colored border on top
+      dash.style.background = style.casing;
+      dash.style.border = style.border;
+    } else {
+      // Fill style (e.g. Baseline): solid swatch with opacity to suggest the tint
+      dash.style.background = style.casing;
+      dash.style.opacity = "0.7";
+      dash.style.borderRadius = "2px";
+    }
+
+    const span = document.createElement("span");
+    span.textContent = style.label;
+    span.style.fontSize = "0.85em";
+
+    row.appendChild(dash);
+    row.appendChild(span);
+    legend.appendChild(row);
+  }
 
   const rowsByName = {};
   for (const { group, row } of checkboxes) {

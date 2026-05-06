@@ -24,9 +24,6 @@ export function buildVisibilityFilter() {
     }
     filters.push(["!", ["in", ["get", "Mang_Name"], ["literal", hiddenNames]]]);
   }
-  if (state.atRiskOnly && state.riskUnits.length > 0) {
-    filters.push(["in", ["get", "Unit_Nm"], ["literal", state.riskUnits]]);
-  }
   if (filters.length === 0) return null;
   if (filters.length === 1) return filters[0];
   return ["all", ...filters];
@@ -55,6 +52,14 @@ export function applyVisibility() {
   const f = buildVisibilityFilter();
   map.setFilter("padus-fill", f);
   map.setFilter("padus-outline", f);
+  
+  if (map.getLayer("padus-risk-casing")) {
+    const riskVis = state.showRiskLayer ? "visible" : "none";
+    map.setLayoutProperty("padus-risk-casing",       "visibility", riskVis);
+    map.setLayoutProperty("padus-risk-border-solid", "visibility", riskVis);
+    map.setLayoutProperty("padus-risk-border-dashed","visibility", riskVis);
+    map.setLayoutProperty("padus-risk-border-dotted","visibility", riskVis);
+  }
 }
 
 export function applyHover() {
@@ -139,48 +144,93 @@ export function initMap() {
       }
     });
 
-    const darkAgencyExpr = [
-      "match", ["get", "Mang_Name"],
-      "BLM",  "#7A5010", "USFS", "#3A5510", "NPS",  "#162B12",
-      "FWS",  "#1A4A40", "USBR", "#1E3D57", "DOD",  "#3A3A3A",
-      "OTHF", "#503C20", "SLB",  "#2D4A6B", "SFW",  "#2D4A6B",
-      "SPR",  "#2D4A6B", "TRIB", "#6B4A2D", "#3A3A3A"
+    map.addSource("at-risk", {
+      type: "geojson",
+      data: "/data/at-risk.geojson"
+    });
+
+    map.addLayer({
+      id: "padus-risk-casing",
+      type: "line",
+      source: "at-risk",
+      layout: { visibility: "visible" },
+      paint: {
+        "line-color": [
+          "match", ["to-string", ["get", "risk_level"]],
+          "1", "#FFD580",
+          "2", "#FFC04D",
+          "3", "#FF9933",
+          "4", "#FF6600",
+          "5", "#FF0000",
+          "Administrative", "#A0C0E0",
+          "#CCCCCC"
+        ],
+        "line-width": 6,
+        "line-opacity": 0.4
+      }
+    });
+
+    const borderWidthExpr = [
+      "match", ["to-string", ["get", "risk_level"]],
+      "1", 1.5,
+      "2", 2,
+      "3", 3,
+      "4", 4,
+      "5", 5,
+      "Administrative", 2,
+      2
+    ];
+
+    const borderColorExpr = [
+      "match", ["to-string", ["get", "risk_level"]],
+      "1", "#D49A33",
+      "2", "#D48A1A",
+      "3", "#D46600",
+      "4", "#CC3300",
+      "5", "#990000",
+      "Administrative", "#4A7BA7",
+      "#555555"
     ];
 
     map.addLayer({
-      id: "padus-story-risk-casing",
+      id: "padus-risk-border-solid",
       type: "line",
-      source: "padus",
-      "source-layer": "padus",
-      filter: ["in", ["get", "Unit_Nm"], ["literal", []]],
-      paint: { "line-color": "#FFB090", "line-width": 5, "line-opacity": 0.75 }
+      source: "at-risk",
+      layout: { visibility: "visible" },
+      filter: ["in", ["to-string", ["get", "risk_level"]], ["literal", ["2", "3", "4", "5"]]],
+      paint: {
+        "line-color": borderColorExpr,
+        "line-width": borderWidthExpr,
+        "line-opacity": 0.9
+      }
     });
 
     map.addLayer({
-      id: "padus-story-risk",
+      id: "padus-risk-border-dashed",
       type: "line",
-      source: "padus",
-      "source-layer": "padus",
-      filter: ["in", ["get", "Unit_Nm"], ["literal", []]],
-      paint: { "line-color": darkAgencyExpr, "line-width": 2.5, "line-dasharray": [3, 2], "line-opacity": 0.92 }
+      source: "at-risk",
+      layout: { visibility: "visible" },
+      filter: ["==", ["to-string", ["get", "risk_level"]], "1"],
+      paint: {
+        "line-color": borderColorExpr,
+        "line-width": borderWidthExpr,
+        "line-dasharray": [4, 3],
+        "line-opacity": 0.9
+      }
     });
 
     map.addLayer({
-      id: "padus-story-news-casing",
+      id: "padus-risk-border-dotted",
       type: "line",
-      source: "padus",
-      "source-layer": "padus",
-      filter: ["in", ["get", "Unit_Nm"], ["literal", []]],
-      paint: { "line-color": "#FFF0A0", "line-width": 4.5, "line-opacity": 0.72 }
-    });
-
-    map.addLayer({
-      id: "padus-story-news",
-      type: "line",
-      source: "padus",
-      "source-layer": "padus",
-      filter: ["in", ["get", "Unit_Nm"], ["literal", []]],
-      paint: { "line-color": darkAgencyExpr, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.88 }
+      source: "at-risk",
+      layout: { visibility: "visible" },
+      filter: ["==", ["to-string", ["get", "risk_level"]], "Administrative"],
+      paint: {
+        "line-color": borderColorExpr,
+        "line-width": borderWidthExpr,
+        "line-dasharray": [1, 3],
+        "line-opacity": 0.9
+      }
     });
 
     map.addLayer({
@@ -203,15 +253,7 @@ export function initMap() {
 
     applyVisibility();
 
-    // Size threshold for risk/news borders
-    const sizeExpr = [">=", ["to-number", ["get", "GIS_Acres"]], ["step", ["zoom"], 10000, 8, 2000, 10, 300, 12, 50]];
-    const riskFilter = ["all", ["in", ["get", "Unit_Nm"], ["literal", state.riskUnits]], sizeExpr];
-    const newsFilter = ["all", ["in", ["get", "Unit_Nm"], ["literal", state.newsUnits]], sizeExpr];
-    
-    map.setFilter("padus-story-risk-casing", riskFilter);
-    map.setFilter("padus-story-risk", riskFilter);
-    map.setFilter("padus-story-news-casing", newsFilter);
-    map.setFilter("padus-story-news", newsFilter);
+    // Removed old sizeExpr and riskFilter logic here
 
     // Hover interactions
     map.on("mousemove", "padus-fill", (e) => {

@@ -5,13 +5,11 @@ export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
   parentLineText: "",
-  atRiskOnly: false,
+  showRiskLayer: true,
   
   unitsData: {},
   storiesData: {},
-  storiesByUnit: {},
-  riskUnits: [],
-  newsUnits: []
+  storiesByUnit: {}
 };
 
 export const RISK_TAGS = new Set(["sale-risk", "budget-cut"]);

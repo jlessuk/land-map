@@ -47,15 +47,16 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
   - Selected unit gets persistent white outline (`padus-fws-selected` layer)
   - Foundation for Phase 3: story cards section already wired, waits on `stories.json`
 
-- [ ] **1.9 — Production deploy**
-  - Upload `pad-us-wy.pmtiles` to Cloudflare R2 (confirm size, bucket, public URL)
-  - Deploy `public/` to Cloudflare Pages
-  - Update map tile URL in `index.html` from localhost to R2
-  - Set `Cache-Control: public, max-age=86400` on R2 responses
+- [x] **1.9 — Production deploy** _(2026-05-05)_
+  - Uploaded `pad-us-wy.pmtiles` to Cloudflare R2 bucket with public dev subdomain and CORS policy.
+  - Refactored `index.html` into a Vite + Vanilla ES modules setup (`app.js`, `map.js`, `ui.js`, `data.js`, `state.js`) for long-term maintainability.
+  - Updated map tile URL in `src/map.js` to point to the live R2 URL.
+  - Deployed to Cloudflare Pages using GitHub integration (auto-builds on push).
   - _Test: live Pages URL loads, all interactions work, no localhost references remain_
 
-- [ ] **1.10 — Commit and document**
-  - Commit all Phase 1 code
+- [x] **1.10 — Commit and document** _(2026-05-05)_
+  - Committed all Phase 1 code to GitHub (`github.com/jlessuk/land-map`).
+  - Added `.claude/` to `.gitignore` to prevent git submodule conflicts during Cloudflare builds.
   - Note exact pipeline commands used for Wyoming so any state can repeat them:
     ```
     # 1. GDB → GeoJSON
@@ -74,21 +75,33 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
 
 **Goal:** Spectrum of risk-level outlines driven by real legislation and BLM administrative data.
 
-- [ ] **2.1 — MapLibre risk layer (rendering first, data second)**
-  - Add `padus-risk` line layer sourced from `at-risk.geojson`
-  - Implement 7-style border spectrum via `match` on `risk_level`
-  - Seed with hand-crafted GeoJSON of 3–5 known Wyoming parcels for visual testing
+- [x] **2.1 — MapLibre risk layer (rendering first, data second)** _(2026-05-05)_
+  - Removed old Phase 1 `padus-story-*` map layers and the "Stories" legend section.
+  - Added `at-risk.geojson` source and separated the border styling into multiple line layers (`padus-risk-casing`, `padus-risk-border-solid`, `padus-risk-border-dashed`, `padus-risk-border-dotted`) to successfully circumvent MapLibre's limitation of not supporting data-driven `line-dasharray` properties.
+  - Forced `risk_level` to evaluate as a string using `["to-string", ["get", "risk_level"]]` in `match` expressions to prevent MapLibre validation crashes caused by mixed data types.
+  - Created `public/data/at-risk.geojson` populated with 7 dummy polygons located centrally in Wyoming to visually test all 7 risk levels.
+  - Replaced the "Stories" legend in `src/ui.js` with a 7-style "At-Risk Parcels" legend and a visibility toggle tied to `state.showRiskLayer` which seamlessly updates the map via `applyVisibility()`.
   - _Test: all 7 border styles render correctly at different zoom levels_
 
-- [ ] **2.2 — PAD-US unit name index builder**
-  - `scripts/build_name_index.py`: reads PAD-US GeoJSON → writes `data/unit-name-index.json`
-  - Index: unit name → feature IDs, total acres, agency, bounding box
+- [x] **2.2 — PAD-US unit name index builder** _(2026-05-05)_
+  - Created `scripts/build_name_index.py` utilizing `geopandas` to parse the 59MB `pad-us-wy.geojson` file.
+  - Aggregated 20,237 unique named units, calculating the managing agency, cumulative acreage, feature counts, and a master bounding box encompassing all constituent polygons.
+  - Handled empty or "Unknown" unit names by deliberately discarding them, which resulted in safely dropping only 1 unnamed feature totaling 1,255 acres.
+  - Outputted the highly optimized dictionary to `data/unit-name-index.json`.
   - _Test: index contains expected Wyoming units (Bridger-Teton, Thunder Basin, Grand Teton, etc.)_
 
-- [ ] **2.3 — BLM NLCS baseline disposal layer**
-  - Download BLM NLCS data, filter Wyoming disposal-designated parcels
-  - Add as "Baseline" risk level to `at-risk.geojson`
-  - _Test: known disposal-designated parcels appear on map with baseline styling_
+- [x] **2.3 — BLM NLCS baseline disposal layer** _(2026-05-05)_
+  - Created `scripts/build_baseline_disposal.py`: loads `data/pad-us-wy.geojson`, subtracts NLCS
+    protective designations (WA, WSA, NM, ACEC, NCA, WSR, NRA, RNA, NWR, etc.) from each BLM
+    Fee unit's geometry using geopandas spatial difference, simplifies at 500m, drops parts < 2km².
+  - Created `scripts/update_at_risk.py`: general-purpose merge tool — replaces all features of a
+    given `risk_level` in `public/data/at-risk.geojson` while preserving other levels unchanged.
+  - Output: 10 Wyoming BLM field offices added as Baseline risk level (1.9MB total, compresses
+    to ~500KB in transit). Rawlins FO: 3.5M acres; Rock Springs FO: 3.6M acres; etc.
+  - Note: this is a conservative proxy (all unprotected BLM land) rather than BLM RMP disposal
+    designations specifically — will be refined in a later pass when RMP data is sourced.
+  - `data/baseline-disposal-wy.geojson` excluded from git (raw pipeline output); `public/data/at-risk.geojson` committed.
+  - _Test: BLM field offices appear on map with dotted gray Baseline styling_
 
 - [ ] **2.4 — Congress.gov API fetcher**
   - `scripts/fetch_bills.py`: daily query for land-related bills, outputs `data/bills-raw.json`
