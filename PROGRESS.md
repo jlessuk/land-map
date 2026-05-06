@@ -112,10 +112,17 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
   - Daily pipeline usage: `--hours 24` for production cron
   - _Test: 45 relevant bills returned for past 30 days, no rate limit errors, no false positives_
 
-- [ ] **2.5 — Bill text extractor + name matcher**
-  - `scripts/match_bills.py`: fetches bill text, runs name-index lookup, outputs `data/pending-review.json`
-  - Exact match / fuzzy match / PLSS flagging
-  - _Test: known bill referencing a Wyoming unit → correct match; unrelated bill → no false positives_
+- [x] **2.5 — Bill text extractor + name matcher** _(2026-05-05)_
+  - `scripts/match_bills.py`: for each bill in `bills-raw.json`, fetches detail + text versions
+    via Congress.gov API (2 calls), then downloads XML and strips tags for plain-text search.
+  - Searches all PAD-US unit names from `unit-name-index.json` — exact match (confidence 1.0)
+    and fuzzy match (normalised punctuation, confidence 0.8). Only matches units managed by
+    BLM, USFS, NPS, FWS, USBR, DOD (agency filter eliminates CITY/NGO/OTHS false positives).
+    Min name length 10 chars. Detects PLSS patterns (T.N R.W / Sec. N, T.N) for manual review.
+  - 30-day test: 45 bills → 8 with matches → `data/pending-review.json` (7.7 KB)
+  - Key results: HJRES-130 + SJRES-89 both match "Buffalo Field Office" (BLM WY, CRA disapproval);
+    HJRES-130 became Public Law 119-51. SJRES-61 matches "Miles City Field Office" (BLM MT).
+  - _Test: HJRES-130 (known BLM Wyoming bill) correctly matched; generic phrases no longer match_
 
 - [ ] **2.6 — Risk level classifier**
   - `scripts/classify_risk.py`: bill status → risk level (1–5) + escalation rules
