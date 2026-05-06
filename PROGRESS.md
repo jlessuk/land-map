@@ -133,10 +133,14 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
   - Writes risk_level + risk_label back into pending-review.json in-place.
   - _Test: S-2881 "Ordered to be reported" → level 2 ✓; HJRES-130 "Became Public Law" → level 5 ✓_
 
-- [ ] **2.7 — Human review script**
-  - `scripts/review_at_risk.py`: CLI steps through `pending-review.json`, accept/reject
-  - Accepted → `at-risk.geojson`; rejected → `false-positives.json`
-  - _Test: review batch of 10, verify geojson updates correctly_
+- [x] **2.7 — Human review script** _(2026-05-05)_
+  - `scripts/review_at_risk.py`: interactive CLI steps through matched units in
+    `pending-review.json`, shows bill title, risk level, action, and match context.
+  - Controls: a/y=accept, r/n=reject, s=skip, q=quit, ?=context. Idempotent — already-
+    reviewed entries skipped on re-runs.
+  - Accepted -> `data/reviewed-matches.json`; rejected -> `data/false-positives.json`.
+  - PLSS-only entries listed separately at end for manual identification.
+  - _Test: CLI renders correctly, accept/reject/skip/quit all work, files save correctly_
 
 - [ ] **2.8 — at-risk.geojson generator**
   - `scripts/generate_at_risk.py`: joins reviewed matches to PAD-US geometries, merges manual overrides
