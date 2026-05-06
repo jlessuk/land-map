@@ -124,9 +124,14 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
     HJRES-130 became Public Law 119-51. SJRES-61 matches "Miles City Field Office" (BLM MT).
   - _Test: HJRES-130 (known BLM Wyoming bill) correctly matched; generic phrases no longer match_
 
-- [ ] **2.6 — Risk level classifier**
-  - `scripts/classify_risk.py`: bill status → risk level (1–5) + escalation rules
-  - _Test: committee-passed bill → level 2; must-pass rider → minimum level 3_
+- [x] **2.6 — Risk level classifier** _(2026-05-05)_
+  - `scripts/classify_risk.py`: maps `latest_action` text to risk level 1–5 via regex rules.
+  - Escalation: CRA joint resolutions min level 2; calendar placement bumps level 1 → 2;
+    must-pass rider keywords → min level 3; companion bill (same unit in both chambers) → +1.
+  - Companion detection: "Buffalo Field Office" appears in both SJRES-89 (Senate) and
+    HJRES-130 (House) → escalated by 1. HJRES-130 correctly classified level 5 (enacted).
+  - Writes risk_level + risk_label back into pending-review.json in-place.
+  - _Test: S-2881 "Ordered to be reported" → level 2 ✓; HJRES-130 "Became Public Law" → level 5 ✓_
 
 - [ ] **2.7 — Human review script**
   - `scripts/review_at_risk.py`: CLI steps through `pending-review.json`, accept/reject
