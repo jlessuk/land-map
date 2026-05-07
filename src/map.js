@@ -1,7 +1,7 @@
 import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
 import { state, hidden } from './state.js';
-import { GROUPS, findParentUnit } from './data.js';
+import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
 let map;
@@ -15,26 +15,36 @@ function isLargeEnoughToHover(feature) {
   return acres >= minAcres;
 }
 
+// Features whose geometries cross the antimeridian and render as a full-width band.
+// These are legitimate units but need antimeridian-aware reprojection in the pipeline.
+// TODO: fix in build_national_geojson.py and remove this list.
+const BAD_GEOMETRY_UNITS = [
+  "Papahanaumokuakea Marine National Monument",  // HI — lon_span 360°
+  "Alaska Maritime National Wildlife Refuge",     // AK — lon_span ~358°
+  "Aleutian Islands Wilderness Area",             // AK — lon_span ~358°
+];
+
 export function buildVisibilityFilter() {
-  const filters = [];
+  const filters = [
+    ["!", ["in", ["get", "Unit_Nm"], ["literal", BAD_GEOMETRY_UNITS]]]
+  ];
   if (hidden.size > 0) {
-    const hiddenNames = [];
+    const allowedNames = [];
     for (const g of GROUPS) {
-      if (g && hidden.has(g.id)) hiddenNames.push(...g.names);
+      if (g && !hidden.has(g.id)) allowedNames.push(...g.names);
     }
-    filters.push(["!", ["in", ["get", "Mang_Name"], ["literal", hiddenNames]]]);
+    filters.push(["in", ["get", "Mang_Name"], ["literal", allowedNames]]);
   }
-  if (filters.length === 0) return null;
   if (filters.length === 1) return filters[0];
   return ["all", ...filters];
 }
 
 function buildOpacityExpr() {
-  if (!state.hoveredAgency) return 0.6;
+  if (!state.hoveredAgency) return 0.75;
   return [
     "case",
     ["==", ["get", "Mang_Name"], state.hoveredAgency], 0.85,
-    0.12
+    0.15  // dim non-hovered agencies, still visible
   ];
 }
 
@@ -52,13 +62,35 @@ export function applyVisibility() {
   const f = buildVisibilityFilter();
   map.setFilter("padus-fill", f);
   map.setFilter("padus-outline", f);
-  
-  if (map.getLayer("padus-risk-casing")) {
-    const riskVis = state.showRiskLayer ? "visible" : "none";
-    map.setLayoutProperty("padus-risk-casing",       "visibility", riskVis);
-    map.setLayoutProperty("padus-risk-border-solid", "visibility", riskVis);
-    map.setLayoutProperty("padus-risk-border-dashed","visibility", riskVis);
-    map.setLayoutProperty("padus-risk-border-dotted","visibility", riskVis);
+
+  const riskVis = state.showRiskLayer ? "visible" : "none";
+  for (const id of ["padus-risk-blob", "padus-exact-risk-fill", "padus-exact-risk-border", "padus-fws-selected"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", riskVis);
+  }
+
+  // Update the mode banner so it's always clear what the map is showing
+  updateModeBanner();
+}
+
+function updateModeBanner() {
+  const banner = document.getElementById("map-mode-banner");
+  if (!banner) return;
+  const totalGroups = GROUPS.filter(Boolean).length;
+  const allVisible = hidden.size === 0;
+  const noneVisible = hidden.size >= totalGroups;
+  const riskOn = state.showRiskLayer;
+
+  if (noneVisible && riskOn) {
+    banner.textContent = "Showing at-risk lands only";
+    banner.className = "map-mode-banner mode-risk";
+    banner.style.display = "block";
+  } else if (!allVisible && !noneVisible) {
+    banner.textContent = "Some agencies hidden";
+    banner.className = "map-mode-banner mode-partial";
+    banner.style.display = "block";
+  } else {
+    // All visible — no need to clutter with a banner
+    banner.style.display = "none";
   }
 }
 
@@ -68,9 +100,31 @@ export function applyHover() {
   map.setPaintProperty("padus-outline", "line-opacity", buildOutlineOpacityExpr());
 }
 
-export function updateSelectedFilter(unitName) {
+export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = null) {
   if (!map || !map.getLayer("padus-fws-selected")) return;
   map.setFilter("padus-fws-selected", ["==", ["get", "Unit_Nm"], unitName || ""]);
+
+  // Darken a hex color so it stands out against the semi-transparent fill beneath it
+  function dk(hex, f = 0.45) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const c = v => Math.round(v * f).toString(16).padStart(2, "0");
+    return `#${c(r)}${c(g)}${c(b)}`;
+  }
+
+  // Risk border colors (vivid saturated) → darken for visibility
+  const rlStr = riskLevel ? String(riskLevel) : null;
+  const RISK_BORDER = { "1": "#C88A20", "2": "#C07010", "3": "#B05000", "4": "#992200", "5": "#880000",
+                        "Administrative": "#2A5A80", "Baseline": "#666666" };
+  // Agency colors → darkened 55%
+  const baseColor = (agencyCode && agencyColors[agencyCode]) ? agencyColors[agencyCode] : "#888888";
+  let color = dk(baseColor, 0.55);
+  if (rlStr && RISK_BORDER[rlStr]) color = RISK_BORDER[rlStr];
+
+  map.setPaintProperty("padus-fws-selected", "line-color", color);
+  map.setPaintProperty("padus-fws-selected", "line-width", rlStr ? 5 : 4);
+  map.setPaintProperty("padus-fws-selected", "line-opacity", 1);
 }
 
 function clearHover() {
@@ -91,8 +145,26 @@ export function initMap() {
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
     center: [-98.5, 39.5],   // continental US center
-    zoom: 4
+    zoom: 4,
+    // Proactive loading settings
+    maxTileCacheSize: 1000,   // Significantly larger cache for national-scale panning
+    prefetchZoomDelta: 2,     // Load tiles 2 zoom levels ahead for smoother zooming
+    renderWorldCopies: true,
+    collectResourceTiming: true,
+    localIdeographFontFamily: 'sans-serif',
+    transformRequest: (url) => {
+      return { url };
+    }
   });
+
+  // Show/hide a loading indicator while tiles are fetching
+  const loadingEl = document.createElement("div");
+  loadingEl.id = "map-loading";
+  loadingEl.textContent = "Loading…";
+  document.getElementById("map").appendChild(loadingEl);
+
+  map.on("dataloading", () => { loadingEl.classList.add("visible"); });
+  map.on("idle",        () => { loadingEl.classList.remove("visible"); });
 
   map.on("load", () => {
     map.addSource("padus", {
@@ -105,30 +177,21 @@ export function initMap() {
       type: "fill",
       source: "padus",
       "source-layer": "padus",
+      layout: {
+        // Smaller parcels (fewer acres) get a higher sort key → rendered on top
+        // so they are never visually buried under a larger neighbor.
+        "fill-sort-key": ["*", -1, ["coalesce", ["get", "GIS_Acres"], 0]]
+      },
       paint: {
         "fill-color": [
           "match", ["get", "Mang_Name"],
-          "BLM",  "#D4A843",
-          "USFS", "#8DB33A",
-          "NPS",  "#2D5A27",
-          "FWS",  "#4A9B8E",
-          "DOD",  "#777777",
-          "USBR", "#4A7BA7",
-          "OTHF", "#A07840",
-          "SLB",  "#5B8DB8",
-          "SFW",  "#6B9EC8",
-          "SPR",  "#4A7BA7",
-          "OTHS", "#5070A0",
-          "TRIB", "#C4956A",
-          "CITY", "#8A8A60",
-          "CNTY", "#8A8A60",
-          "REG",  "#8A8A60",
-          "NGO",  "#9B7BA7",
-          "NRCS", "#A0B870",
-          "JNT",  "#B09060",
+          ...Object.entries(agencyColors).flat(),
           "#CCCCCC"
         ],
-        "fill-opacity": 1
+        // 0.75: basemap shows through, same-agency subdivisions stack to a
+        // naturally richer shade (readable as 'designation within'), and
+        // cross-agency overlaps are dominated by the smaller parcel on top.
+        "fill-opacity": 0.75
       }
     });
 
@@ -144,92 +207,126 @@ export function initMap() {
       }
     });
 
+    // ── Agency colors (same palette as padus-fill) ────────────────────────────
+    const RISK_COLORS = {
+      "1": "#F0B87A", "2": "#EFA060", "3": "#E87850",
+      "4": "#E05040", "5": "#E06060",
+      "Administrative": "#7BAFD4", "Baseline": "#BBBBBB",
+    };
+
+    // ── Canvas hatch pattern generator ────────────────────────────────────────
+    function createHatchPattern(agencyColor, riskColor, size = 64) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = agencyColor;
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = riskColor;
+      ctx.lineWidth = size / 10;
+      ctx.lineCap = "square";
+      ctx.beginPath();
+      ctx.moveTo(-size / 2, size / 2);  ctx.lineTo(size / 2, -size / 2);
+      ctx.moveTo(0, size);              ctx.lineTo(size, 0);
+      ctx.moveTo(size / 2, size * 1.5); ctx.lineTo(size * 1.5, size / 2);
+      ctx.stroke();
+      return { width: size, height: size, data: new Uint8Array(ctx.getImageData(0, 0, size, size).data) };
+    }
+
+    function createDesignationPattern(agencyColor, size = 128) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, size, size);
+      const r = parseInt(agencyColor.slice(1, 3), 16);
+      const g = parseInt(agencyColor.slice(3, 5), 16);
+      const b = parseInt(agencyColor.slice(5, 7), 16);
+      const dr = Math.round(r * 0.65).toString(16).padStart(2, "0");
+      const dg = Math.round(g * 0.65).toString(16).padStart(2, "0");
+      const db = Math.round(b * 0.65).toString(16).padStart(2, "0");
+      ctx.strokeStyle = `#${dr}${dg}${db}`;
+      ctx.lineWidth = size / 18;
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.moveTo(-size / 2, size / 2);  ctx.lineTo(size / 2, -size / 2);
+      ctx.moveTo(0, size);              ctx.lineTo(size, 0);
+      ctx.moveTo(size / 2, size * 1.5); ctx.lineTo(size * 1.5, size / 2);
+      ctx.stroke();
+      return { width: size, height: size, data: new Uint8Array(ctx.getImageData(0, 0, size, size).data) };
+    }
+
+    // Pre-generate all agency × risk-level pattern images
+    const ALL_AGENCIES = Object.keys(agencyColors);
+    const ALL_RISK_LEVELS = Object.keys(RISK_COLORS);
+    for (const agency of ALL_AGENCIES) {
+      for (const level of ALL_RISK_LEVELS) {
+        const id = `hatch-${agency}-${level}`;
+        if (!map.hasImage(id)) {
+          map.addImage(id, createHatchPattern(
+            agencyColors[agency] || "#CCCCCC",
+            RISK_COLORS[level]    || "#E08080"
+          ), { pixelRatio: 4 });
+        }
+      }
+      // Pre-generate designation hatch (darker same-agency stripe on transparent bg)
+      const desId = `des-${agency}`;
+      if (!map.hasImage(desId)) {
+        map.addImage(desId, createDesignationPattern(agencyColors[agency] || "#CCCCCC"), { pixelRatio: 4 });
+      }
+    }
+
     map.addSource("at-risk", {
       type: "geojson",
       data: "/data/at-risk.geojson"
     });
 
+    // ── Distant blob hatch (fades OUT as you zoom in to state level ~zoom 6) ──
     map.addLayer({
-      id: "padus-risk-casing",
-      type: "line",
+      id: "padus-risk-blob",
+      type: "fill",
       source: "at-risk",
       layout: { visibility: "visible" },
       paint: {
-        "line-color": [
-          "match", ["to-string", ["get", "risk_level"]],
-          "1", "#FFD580",
-          "2", "#FFC04D",
-          "3", "#FF9933",
-          "4", "#FF6600",
-          "5", "#FF0000",
-          "Administrative", "#A0C0E0",
-          "#CCCCCC"
+        "fill-pattern": [
+          "concat", "hatch-",
+          ["coalesce", ["get", "agency"], "BLM"],
+          "-",
+          ["to-string", ["get", "risk_level"]]
         ],
-        "line-width": 6,
-        "line-opacity": 0.4
+        "fill-opacity": [
+          "interpolate", ["linear"], ["zoom"],
+          4, 0.85,
+          8, 0.85,
+          10.5, 0 // More gradual fade out to allow exact layer to take over
+        ]
       }
     });
-
-    const borderWidthExpr = [
-      "match", ["to-string", ["get", "risk_level"]],
-      "1", 1.5,
-      "2", 2,
-      "3", 3,
-      "4", 4,
-      "5", 5,
-      "Administrative", 2,
-      2
-    ];
-
-    const borderColorExpr = [
-      "match", ["to-string", ["get", "risk_level"]],
-      "1", "#D49A33",
-      "2", "#D48A1A",
-      "3", "#D46600",
-      "4", "#CC3300",
-      "5", "#990000",
-      "Administrative", "#4A7BA7",
-      "#555555"
-    ];
-
+    // ── Designation sub-layer hatch ────────────────────────────────────────────
+    // Only visible at tight zoom (minzoom 11) — at wider zoom Designation parcels
+    // are too small to distinguish from their parent and the hatch would be noise.
     map.addLayer({
-      id: "padus-risk-border-solid",
-      type: "line",
-      source: "at-risk",
-      layout: { visibility: "visible" },
-      filter: ["in", ["to-string", ["get", "risk_level"]], ["literal", ["2", "3", "4", "5"]]],
+      id: "padus-designation-fill",
+      type: "fill",
+      source: "padus",
+      "source-layer": "padus",
+      minzoom: 10,
+      layout: {
+        "fill-sort-key": ["*", -1, ["coalesce", ["get", "GIS_Acres"], 0]]
+      },
+      filter: ["==", ["get", "Category"], "Designation"],
       paint: {
-        "line-color": borderColorExpr,
-        "line-width": borderWidthExpr,
-        "line-opacity": 0.9
-      }
-    });
-
-    map.addLayer({
-      id: "padus-risk-border-dashed",
-      type: "line",
-      source: "at-risk",
-      layout: { visibility: "visible" },
-      filter: ["==", ["to-string", ["get", "risk_level"]], "1"],
-      paint: {
-        "line-color": borderColorExpr,
-        "line-width": borderWidthExpr,
-        "line-dasharray": [4, 3],
-        "line-opacity": 0.9
-      }
-    });
-
-    map.addLayer({
-      id: "padus-risk-border-dotted",
-      type: "line",
-      source: "at-risk",
-      layout: { visibility: "visible" },
-      filter: ["==", ["to-string", ["get", "risk_level"]], "Administrative"],
-      paint: {
-        "line-color": borderColorExpr,
-        "line-width": borderWidthExpr,
-        "line-dasharray": [1, 3],
-        "line-opacity": 0.9
+        "fill-pattern": [
+          "concat", "des-",
+          ["match", ["get", "Mang_Name"],
+            ...Object.keys(agencyColors).flatMap(k => [k, k]),
+            "BLM"
+          ]
+        ],
+        "fill-opacity": [
+          "interpolate", ["linear"], ["zoom"],
+          11, 0,
+          12, 0.9
+        ]
       }
     });
 
@@ -253,7 +350,87 @@ export function initMap() {
 
     applyVisibility();
 
-    // Removed old sizeExpr and riskFilter logic here
+    // Fetch at-risk data to build exact hatch fill + subtle border on true parcels
+    fetch("/data/at-risk.geojson")
+      .then(res => res.json())
+      .then(data => {
+        const infoByUnit = {}; // unit_nm → { agency, risk_level }
+        if (data.features) {
+          data.features.forEach(f => {
+            const { unit_nm, agency, risk_level } = f.properties;
+            if (unit_nm && risk_level) {
+              infoByUnit[unit_nm] = { agency: agency || "BLM", level: String(risk_level) };
+            }
+          });
+        }
+
+        const units = Object.keys(infoByUnit);
+        if (units.length === 0) return;
+
+        // Build match expressions for pattern name and border color per unit
+        const patternExpr = ["match", ["get", "Unit_Nm"]];
+        const borderColorExpr = ["match", ["get", "Unit_Nm"]];
+        const borderWidthExpr = ["match", ["get", "Unit_Nm"]];
+
+        for (const unit of units) {
+          const { agency, level } = infoByUnit[unit];
+          const safeAgency = agencyColors[agency] ? agency : "BLM";
+          const safeLevel  = RISK_COLORS[level]    ? level  : "1";
+          patternExpr.push(unit, `hatch-${safeAgency}-${safeLevel}`);
+
+          const bColor = RISK_COLORS[level] || "#555555";
+          const bWidth = ({ "1": 1.5, "2": 2, "3": 3, "4": 4, "5": 5 })[level] || 2;
+          borderColorExpr.push(unit, bColor);
+          borderWidthExpr.push(unit, bWidth);
+        }
+        patternExpr.push(""); // fallback → empty string skips the pattern
+        borderColorExpr.push("rgba(0,0,0,0)");
+        borderWidthExpr.push(0);
+
+        const riskVis = state.showRiskLayer ? "visible" : "none";
+
+        // Exact hatch fill — fades IN as zoom rises through 6–8
+        map.addLayer({
+          id: "padus-exact-risk-fill",
+          type: "fill",
+          source: "padus",
+          "source-layer": "padus",
+          layout: { visibility: riskVis },
+          filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
+          paint: {
+            "fill-pattern": patternExpr,
+            "fill-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              8, 0,
+              10, 0.95
+            ]
+          }
+        }, "padus-fws-selected");
+
+        // Subtle risk-colored border on exact parcels — fades in at zoom 7
+        map.addLayer({
+          id: "padus-exact-risk-border",
+          type: "line",
+          source: "padus",
+          "source-layer": "padus",
+          layout: { visibility: riskVis },
+          filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
+          paint: {
+            "line-color": borderColorExpr,
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              7, ["*", 0.4, borderWidthExpr],
+              11, borderWidthExpr
+            ],
+            "line-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              8, 0,
+              10, 0.85
+            ]
+          }
+        }, "padus-fws-selected");
+      })
+      .catch(err => console.error("Failed to load at-risk exact layers", err));
 
     // Hover interactions
     map.on("mousemove", "padus-fill", (e) => {
@@ -261,8 +438,11 @@ export function initMap() {
       const agency  = feature.properties.Mang_Name;
       const unit    = feature.properties.Unit_Nm;
 
+      const riskHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
+      const riskProps = riskHits.length ? riskHits[0].properties : null;
+
       showTooltip(e.originalEvent.clientX, e.originalEvent.clientY,
-                  feature.properties, findParentUnit(feature.properties, e.features));
+                  feature.properties, findParentUnit(feature.properties, e.features), riskProps);
 
       clearTimeout(hoverTimer);
 
@@ -306,14 +486,54 @@ export function initMap() {
     });
 
     map.on("click", (e) => {
-      const hits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
-      if (!hits.length) closeInfoPanel();
+      // Only close the panel if clicking genuinely empty space —
+      // i.e. no padus-fill hit AND no at-risk blob hit either.
+      const fillHits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
+      const blobHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
+      if (!fillHits.length && !blobHits.length) closeInfoPanel();
     });
 
     map.on("click", "padus-fill", (e) => {
+      const zoom = map.getZoom();
       let primaryProps = e.features[0].properties;
       let parentProps = findParentUnit(primaryProps, e.features);
-      openInfoPanel(primaryProps, parentProps);
+
+      // At low zoom, Designation sub-parcels are invisible/tiny — promote to parent
+      // so the user gets the parent unit's info rather than a confusing sub-parcel.
+      if (zoom < 9 && primaryProps.Category === "Designation" && parentProps) {
+        primaryProps = parentProps;
+        parentProps = null;
+      }
+
+      const riskHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
+      let riskProps = riskHits.length ? riskHits[0].properties : null;
+      openInfoPanel(primaryProps, parentProps, riskProps);
+    });
+
+    // Click on at-risk blob when the underlying padus-fill is hidden (all agencies unchecked).
+    // Query source features directly to bypass the visibility filter and still open the panel.
+    map.on("click", "padus-risk-blob", (e) => {
+      // If padus-fill already handled this click, don't double-fire
+      const fillHits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
+      if (fillHits.length) return;
+
+      const riskProps = e.features[0].properties;
+      const unitNm    = riskProps.unit_nm;
+
+      // Query the padus SOURCE (ignoring current filter) to find the matching parcel props
+      const sourceFeats = map.querySourceFeatures("padus", {
+        sourceLayer: "padus",
+        filter: ["==", ["get", "Unit_Nm"], unitNm]
+      });
+      
+      const primaryProps = sourceFeats.length ? { ...sourceFeats[0].properties } : { 
+        Unit_Nm: unitNm,
+        Mang_Name: riskProps.agency || "BLM",
+        State_Nm: riskProps.state_nm || "",
+        GIS_Acres: riskProps.gis_acres || 0
+      };
+
+      openInfoPanel(primaryProps, null, riskProps);
     });
   });
 }

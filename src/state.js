@@ -1,4 +1,4 @@
-export const DEFAULT_HIDDEN = new Set(["state", "local", "other"]);
+export const DEFAULT_HIDDEN = new Set(["state", "local", "other", "dod", "othf", "usbr"]);
 export const hidden = new Set(DEFAULT_HIDDEN);
 
 export const state = {
@@ -6,10 +6,13 @@ export const state = {
   hoveredUnit: null,
   parentLineText: "",
   showRiskLayer: true,
-  
+
   unitsData: {},
   storiesData: {},
-  storiesByUnit: {}
+  storiesByUnit: {},
+  riskUnits: [],
+  newsUnits: [],
+  rowsByName: {},   // populated by initLegend()
 };
 
 export const RISK_TAGS = new Set(["sale-risk", "budget-cut"]);

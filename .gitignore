@@ -2,8 +2,10 @@
 # LARGE DATA FILES — never commit, always use R2 for tiles
 # ============================================================
 data/*.geojson
+data/*.json
 data/*.json.gz
 data/*.mbtiles
+data/*.mbtiles-journal
 data/*.pmtiles
 data/*.pbf
 data/*.zip
@@ -12,6 +14,8 @@ data/*.shx
 data/*.dbf
 data/*.prj
 data/*.cpg
+data/states/
+*.pmtiles
 
 # ============================================================
 # SECRETS & LOCAL CONFIG — never commit credentials
@@ -24,6 +28,8 @@ data/*.cpg
 *token*
 *credential*
 wrangler.toml          # may contain account IDs; add manually to repo only after stripping secrets
+**/wrangler.toml
+.wrangler/
 
 # ============================================================
 # PYTHON

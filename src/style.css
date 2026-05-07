@@ -7,6 +7,22 @@ body {
 
 #map { width: 100%; height: 100%; }
 
+#map-loading {
+  position: absolute;
+  bottom: 28px;
+  right: 12px;
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 5;
+}
+#map-loading.visible { opacity: 1; }
+
 #legend {
   position: fixed;
   top: 12px;
@@ -355,7 +371,7 @@ body {
 
 .legend-story-dash {
   width: 22px;
-  height: 3px;
+  height: 8px;
   flex-shrink: 0;
   border-radius: 1px;
 }
@@ -365,3 +381,43 @@ body {
   color: #222;
   white-space: nowrap;
 }
+
+/* ── Map mode banner ── */
+#map-mode-banner {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  letter-spacing: 0.02em;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+#map-mode-banner.mode-risk {
+  background: rgba(180, 40, 40, 0.85); /* Deep red glass */
+  box-shadow: 0 4px 15px rgba(180, 40, 40, 0.3);
+}
+
+#map-mode-banner.mode-partial {
+  background: rgba(50, 50, 50, 0.75); /* Dark grey glass */
+  color: rgba(255,255,255,0.95);
+}
+
+@media (max-width: 600px) {
+  #map-mode-banner {
+    top: 60px; /* Avoid overlapping mobile header if any */
+    font-size: 11px;
+    padding: 6px 12px;
+  }
+}
+

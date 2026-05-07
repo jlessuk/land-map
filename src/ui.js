@@ -2,6 +2,13 @@ import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels } from './state.
 import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from './data.js';
 import { applyVisibility, updateSelectedFilter } from './map.js';
 
+function safeUrl(url) {
+  try {
+    const u = new URL(url);
+    return (u.protocol === "https:" || u.protocol === "http:") ? url : null;
+  } catch { return null; }
+}
+
 let checkboxes = [];
 
 export function initLegend() {
@@ -138,22 +145,48 @@ function updateToggleAllLabel() {
   toggleCb.indeterminate = !noneHidden && !allHidden;
 }
 
-export function showTooltip(x, y, topProps, parentProps) {
+export function showTooltip(x, y, topProps, parentProps, riskProps) {
   const tooltip = document.getElementById("tooltip");
   const unitName   = topProps.Unit_Nm;
   const agencyCode = topProps.Mang_Name;
   const desLabel   = formatDesType(topProps.Des_Tp);
-  let html = `<strong>${unitName || "Unknown Unit"}</strong>`;
+
+  // Build tooltip with DOM — never innerHTML with tile data
+  tooltip.replaceChildren();
+
+  const nameEl = document.createElement("strong");
+  nameEl.textContent = unitName || "Unknown Unit";
+  tooltip.appendChild(nameEl);
+
   if (parentProps) {
     const prefix = desLabel ? desLabel + " within" : "within";
     state.parentLineText = prefix + " " + parentProps.Unit_Nm;
-    html += `<span class="tip-parent">${state.parentLineText}</span>`;
+    const parentEl = document.createElement("span");
+    parentEl.className = "tip-parent";
+    parentEl.textContent = state.parentLineText;
+    tooltip.appendChild(parentEl);
   } else {
     state.parentLineText = "";
   }
-  html += `<span class="tip-agency">${getAgencyLabel(agencyCode)}</span>`;
-  
-  tooltip.innerHTML = html;
+
+  const agencyEl = document.createElement("span");
+  agencyEl.className = "tip-agency";
+  agencyEl.textContent = getAgencyLabel(agencyCode);
+  tooltip.appendChild(agencyEl);
+
+  if (riskProps && riskProps.risk_level) {
+    const riskEl = document.createElement("div");
+    riskEl.className = "tip-risk";
+    riskEl.style.color = "#d9381e";
+    riskEl.style.fontWeight = "600";
+    riskEl.style.fontSize = "0.95em";
+    riskEl.style.marginTop = "6px";
+    
+    let label = riskProps.risk_label || `Level ${riskProps.risk_level}`;
+    riskEl.textContent = `⚠️ At Risk: ${label}`;
+    tooltip.appendChild(riskEl);
+  }
+
   tooltip.style.display = "block";
   const tw = tooltip.offsetWidth;
   const th = tooltip.offsetHeight;
@@ -167,7 +200,7 @@ export function hideTooltip() {
   document.getElementById("tooltip").style.display = "none";
 }
 
-export function openInfoPanel(props, parentProps) {
+export function openInfoPanel(props, parentProps, riskProps) {
   const infoPanel = document.getElementById("info-panel");
   const infoPanelTitle = document.getElementById("info-panel-title");
   const infoPanelMeta = document.getElementById("info-panel-meta");
@@ -220,14 +253,61 @@ export function openInfoPanel(props, parentProps) {
   infoPanelAgency.style.color = agencyColor;
   infoPanelAgency.style.background = agencyColor + "22";
   infoPanelAgency.style.borderColor = agencyColor + "55";
-  infoPanelMeta.textContent   = acres + " acres · " + props.State_Nm;
+  
+  let metaParts = [];
+  if (props.GIS_Acres) metaParts.push(Math.round(props.GIS_Acres).toLocaleString() + " acres");
+  if (props.State_Nm) metaParts.push(props.State_Nm);
+  infoPanelMeta.textContent = metaParts.join(" · ") || "Unit Details";
+
+  const riskContainer = document.getElementById("info-panel-risk");
+  if (riskProps && riskProps.risk_level) {
+    const isBaseline = riskProps.risk_level === "Baseline";
+    
+    let bgColor = "#fff0f0";
+    let borderColor = "#ffcccc";
+    
+    if (isBaseline) {
+      bgColor = "#f0f0f0";
+      borderColor = "#cccccc";
+    } else if (riskProps.risk_level == 1 || riskProps.risk_level == 2) {
+      bgColor = "#fff8e6";
+      borderColor = "#ffe0b2";
+    } else if (riskProps.risk_level == "Administrative") {
+      bgColor = "#eef4fa";
+      borderColor = "#cce0f5";
+    }
+
+    riskContainer.style.background = bgColor;
+    riskContainer.style.border = `1px solid ${borderColor}`;
+    
+    const label = riskProps.risk_label || `Level ${riskProps.risk_level}`;
+    document.getElementById("info-panel-risk-label").textContent = `At Risk: ${label}`;
+    
+    if (riskProps.bill_title) {
+      document.getElementById("info-panel-risk-bill-title").textContent = riskProps.bill_title;
+      document.getElementById("info-panel-risk-bill-title").style.display = "block";
+    } else {
+      document.getElementById("info-panel-risk-bill-title").style.display = "none";
+    }
+    
+    document.getElementById("info-panel-risk-bill-id").textContent = riskProps.bill_id || "";
+    document.getElementById("info-panel-risk-action").textContent = riskProps.latest_action || "Administrative Action";
+    
+    riskContainer.style.display = "block";
+  } else {
+    riskContainer.style.display = "none";
+  }
 
   const emptyEl = document.getElementById("info-panel-empty");
-  emptyEl.style.display = (!entry && !stories.length) ? "" : "none";
+  emptyEl.style.display = (!entry && !stories.length && !riskProps) ? "" : "none";
   
   const noticeEl = document.getElementById("info-panel-parent-notice");
   if (usingParentData) {
-    noticeEl.innerHTML = `<strong>Note:</strong> Showing information for the ${localParentText}.`;
+    noticeEl.replaceChildren();
+    const b = document.createElement("strong");
+    b.textContent = "Note:";
+    noticeEl.appendChild(b);
+    noticeEl.appendChild(document.createTextNode(" Showing information for the " + localParentText + "."));
     noticeEl.style.display = "";
   } else {
     noticeEl.style.display = "none";
@@ -239,7 +319,7 @@ export function openInfoPanel(props, parentProps) {
     for (const link of entry.links) {
       const li = document.createElement("li");
       const a  = document.createElement("a");
-      a.href = link.url;
+      a.href = safeUrl(link.url) || "#";
       a.textContent = link.label;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -260,7 +340,7 @@ export function openInfoPanel(props, parentProps) {
 
       const a = document.createElement("a");
       a.className = "story-headline";
-      a.href = story.url;
+      a.href = safeUrl(story.url) || "#";
       a.textContent = story.headline;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -290,7 +370,8 @@ export function openInfoPanel(props, parentProps) {
     infoPanelDivider.style.display = "none";
   }
 
-  updateSelectedFilter(unitName);
+  const riskLevel = riskProps ? riskProps.risk_level : null;
+  updateSelectedFilter(unitName, riskLevel, props.Mang_Name);
   infoPanel.classList.add("open");
 }
 

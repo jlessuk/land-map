@@ -96,7 +96,8 @@ def simplify_for_border(geom, n_parts):
         closed = closed.buffer(-SHRINK_BACK)
         if closed.is_empty:
             closed = geom.buffer(FILL_BUFFER)
-        closed = closed.simplify(COMPLEX_SIMPLIFY, preserve_topology=True)
+        # Use a very small simplify here to keep the curvy edges round and smooth
+        closed = closed.simplify(50, preserve_topology=True)
         result = closed
         path = "morphological-close"
     n_out = len(result.geoms) if hasattr(result, "geoms") else 1
@@ -106,18 +107,29 @@ def simplify_for_border(geom, n_parts):
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
-    for path, label in [(PADUS, "pad-us-wy.geojson"), (MATCHES, "reviewed-matches.json")]:
+    for path in [PADUS, MATCHES]:
         if not path.exists():
             print(f"ERROR: {path} not found.", file=sys.stderr)
             sys.exit(1)
 
     matches = json.loads(MATCHES.read_text(encoding="utf-8"))
-    print(f"Loaded {len(matches)} reviewed matches")
+    excluded = sum(1 for m in matches if m.get("exclude"))
+    print(f"Loaded {len(matches)} reviewed matches ({excluded} excluded, {len(matches) - excluded} active)")
 
     # Deduplicate: if a unit appears at multiple risk levels, keep the highest
     best = {}
     for m in matches:
-        unit = m["unit_nm"]
+        # Skip entries marked as bad matches, protective bills, etc.
+        if m.get("exclude"):
+            continue
+        unit = m.get("unit_nm") or m.get("unit_name")
+        if not unit:
+            continue
+        # Default missing risk_level to 1 so the entry still gets processed
+        if "risk_level" not in m:
+            m["risk_level"] = 1
+        if "risk_label" not in m:
+            m["risk_label"] = "Watch"
         if unit not in best or m["risk_level"] > best[unit]["risk_level"]:
             best[unit] = m
 
@@ -127,7 +139,10 @@ def main():
     for unit, m in best.items():
         print(f"  {unit} -> Level {m['risk_level']} ({m['risk_label']})")
 
-    print("\nLoading PAD-US Wyoming...")
+    print(f"\nLoading {PADUS.name}...")
+    # EPSG:32612 (UTM Zone 12N) is accurate for Wyoming/Rockies.
+    # For national runs, buffer distances will be approximate for AK/HI/East Coast.
+    # TODO: reproject per-unit to an appropriate local UTM before buffering.
     gdf = gpd.read_file(PADUS).to_crs("EPSG:32612")
     print(f"  {len(gdf):,} features")
 
@@ -136,6 +151,7 @@ def main():
 
     for unit_nm, m in best.items():
         print(f"  Dissolving '{unit_nm}'...")
+        rows = gdf[gdf["Unit_Nm"] == unit_nm]   # keep for metadata lookup below
         geom_utm, n_parts = dissolve_unit(gdf, unit_nm)
 
         if geom_utm is None:
@@ -164,10 +180,13 @@ def main():
                 "agency":     m["agency"],
                 "risk_level": m["risk_level"],
                 "risk_label": m["risk_label"],
+                "threat_type": m.get("threat_type", ""),
                 "bill_id":    m["bill_id"],
                 "bill_title": m["bill_title"],
                 "latest_action_date": m.get("latest_action_date", ""),
                 "latest_action":      m.get("latest_action", ""),
+                "state_nm":   rows["State_Nm"].iloc[0] if "State_Nm" in rows.columns else "",
+                "gis_acres":  float(rows["GIS_Acres"].sum()) if "GIS_Acres" in rows.columns else 0,
             },
             "geometry": geom_json,
         })

@@ -238,44 +238,68 @@ See PROPOSAL.md for full design rationale and technical detail on each step.
 
 ---
 
-## National Expansion
+## National Expansion — COMPLETE
 
-Map has been updated to open on continental US (center `-98.5, 39.5`, zoom 4).
-The tile source still points to `pad-us-wy.pmtiles` — swap once national PMTiles is built:
+- `pad-us-national.geojson` built from 50 state GDB zips via `scripts/build_national_geojson.py`
+  - State zips downloaded manually from https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004
+  - Missing states: AZ, IA, NH, WI (not downloaded yet — script skips gracefully)
+  - Antimeridian-crossing features (Alaska Maritime NWR, Aleutian Islands WA, Papahanaumokuakea) filtered in `src/map.js` `BAD_GEOMETRY_UNITS` until pipeline is fixed
+- `pad-us-national.pmtiles` (1117 MB) built with tippecanoe and uploaded to R2
+- `src/map.js` tile URL updated to `pad-us-national.pmtiles`
+- Map opens at continental US center (`-98.5, 39.5`, zoom 4)
 
-**Pipeline (run in WSL):**
+**To re-run pipeline after adding missing states:**
 ```bash
-# 1. Download national PAD-US GDB from USGS ScienceBase:
-#    https://www.sciencebase.gov/catalog/item/652ef041d34ee8d4a7d93bc5
-#    (~800 MB zip)
+# Windows
+scripts/venv/Scripts/python.exe scripts/build_national_geojson.py
 
-# 2. GDB → GeoJSON  (Windows, from project root)
-scripts/venv/Scripts/python.exe scripts/gdb_to_geojson.py \
-  data/PADUS4_1_National_GDB.zip data/pad-us-national.geojson
-
-# 3. GeoJSON → MBTiles  (WSL)
-tippecanoe -o data/pad-us-national.mbtiles \
-  -z14 -Z4 -l padus --drop-densest-as-needed \
-  data/pad-us-national.geojson
-
-# 4. MBTiles → PMTiles  (WSL)
-pmtiles convert data/pad-us-national.mbtiles data/pad-us-national.pmtiles
-rm data/pad-us-national.mbtiles
-
-# 5. Upload to R2  (confirm size first — expect ~400 MB)
-#    Then update tile URL in src/map.js:
-#    pad-us-wy.pmtiles  →  pad-us-national.pmtiles
+# WSL — write mbtiles to /tmp to avoid OneDrive SQLite issues
+cd "/mnt/c/Users/jonah/OneDrive/Desktop/Land Map"
+tippecanoe -o /tmp/pad-us-national.mbtiles -z14 -Z4 -l padus \
+    --drop-densest-as-needed data/pad-us-national.geojson
+pmtiles convert /tmp/pad-us-national.mbtiles data/pad-us-national.pmtiles
+rm /tmp/pad-us-national.mbtiles
+# Then upload pad-us-national.pmtiles to R2
 ```
 
-`scripts/generate_at_risk.py` auto-detects national GeoJSON if present; no change needed there.
+`scripts/generate_at_risk.py` auto-detects national GeoJSON if present.
 
 ---
 
-## Notes
+## Phase 4 — Visual Rendering Improvements _(2026-05-06)_
 
-- All steps follow PROPOSAL.md for design rationale
-- Each step should pass its own test before the next step begins
-- Free tier limits tracked in PROPOSAL.md — check before any new metered resource
-- `git push` requires explicit user confirmation per CLAUDE.md rules
-- Never commit PMTiles, GeoJSON, or zip files — R2 only
-- **Dev server:** use `npm run dev` (Vite, port 5173) — tiles load from R2, no local PMTiles issues
+### At-Risk Layer Overhaul
+
+- **Diagonal hatch patterns** replace solid/bordered fills as the primary at-risk indicator.
+  - All 126 agency × risk-level combinations (18 agencies × 7 levels) pre-generated at load time via HTML5 `<canvas>` into 64×32 px tiled images registered with `map.addImage()`.
+  - Stripe color = risk severity (soft coral scale: `#F0B87A` → `#E06060`); base color = managing agency (same palette as main fill layer). Thin stripes (10% coverage) keep the agency color dominant.
+  - `pixelRatio: 4` pins the physical stripe size on screen regardless of zoom level — no densification as you zoom in.
+
+- **Dual-zoom hatch morphing:**
+  - `padus-risk-blob` (simplified curvy dissolved shapes from `at-risk.geojson`): hatched, visible at national zoom (4–6), fades out by zoom 8.
+  - `padus-exact-risk-fill` (exact PMTiles checkerboard parcels): same hatch, fades in from zoom 6, fully visible by zoom 8.
+  - `padus-exact-risk-border`: subtle risk-colored line traces exact parcel boundaries, fades in at zoom 6–8.
+  - No blob borders — soft hatch fills only at distance.
+
+- **`generate_at_risk.py` updated:** morphological-close simplification now uses `simplify(50)` instead of `simplify(800)` to preserve the natural curvy blob shape rather than harsh low-vertex polygons.
+
+### Parcel Z-Ordering
+
+- `fill-sort-key: -GIS_Acres` added to `padus-fill` layout. MapLibre draws higher sort keys on top, so smaller parcels always render above larger neighbors.
+- Ensures Cloud Peak Wilderness is always visible above Bighorn National Forest, small BLM checkerboard parcels appear above surrounding NFS land, etc.
+- Click still works on underlying larger parcel by clicking outside the smaller one.
+
+### Fill Opacity Tuning
+
+- `fill-opacity` settled at **0.75** (default) / **0.85** (hovered agency) / **0.15** (dimmed non-hovered).
+- 0.75 is the practical sweet spot:
+  - Basemap (roads, terrain, labels) visible through all fills.
+  - Same-agency subdivisions (Wilderness inside National Forest) stack to a naturally richer shade — readable as "designation within."
+  - Cross-agency overlaps: smaller parcel color dominates (75% of smaller, 25% bleed of larger) — acceptable given WebGL compositing constraints.
+  - True per-pixel agency isolation is not achievable in MapLibre without pre-compositing geometries in the pipeline.
+
+### Selection Outline
+
+- `padus-fws-selected` dynamically updates `line-color` to match the clicked parcel's risk level color (Level 5 = `#FF0000`, etc.) instead of a static white.
+- Layer always renders at the very top of the stack via `beforeId: "padus-fws-selected"` insertion point.
+

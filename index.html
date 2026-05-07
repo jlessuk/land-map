@@ -8,6 +8,7 @@
 <body>
 
   <div id="map"></div>
+  <div id="map-mode-banner" style="display:none"></div>
   <div id="tooltip"></div>
 
   <div id="info-panel">
@@ -22,7 +23,18 @@
     <div id="info-panel-body">
       <div id="info-panel-meta"></div>
 
-      <div id="info-panel-parent-notice" style="display:none; font-size:11px; color:#444; background:#f8f9fa; border:1px solid #e2e8f0; border-left:3px solid #2a6496; padding:8px 12px; border-radius:4px; margin-bottom:16px; line-height:1.4;"></div>
+      <div id="info-panel-risk" style="display:none; padding:10px 12px; margin-top:12px; border-radius:4px; font-size:13px; line-height:1.4;">
+        <div style="font-weight:600; margin-bottom:4px; display:flex; align-items:center;">
+          <span style="margin-right:6px;">⚠️</span>
+          <span id="info-panel-risk-label"></span>
+        </div>
+        <div id="info-panel-risk-bill-title" style="margin-bottom:6px; color:#111;"></div>
+        <div style="color:#555; font-size:11px;">
+          <strong id="info-panel-risk-bill-id"></strong> &middot; <span id="info-panel-risk-action"></span>
+        </div>
+      </div>
+
+      <div id="info-panel-parent-notice" style="display:none; font-size:11px; color:#444; background:#f8f9fa; border:1px solid #e2e8f0; border-left:3px solid #2a6496; padding:8px 12px; border-radius:4px; margin-top:12px; margin-bottom:16px; line-height:1.4;"></div>
 
       <div id="info-panel-empty" style="display:none">No coverage for this unit yet.</div>
 
