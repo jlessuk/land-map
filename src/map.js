@@ -7,6 +7,8 @@ import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js
 let map;
 let hoverTimer = null;
 
+export function getMap() { return map; }
+
 // Returns true if the feature is large enough on-screen to be worth hovering.
 function isLargeEnoughToHover(feature) {
   const acres = parseFloat(feature.properties.GIS_Acres);

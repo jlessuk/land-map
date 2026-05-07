@@ -1,6 +1,7 @@
 import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels } from './state.js';
 import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from './data.js';
 import { applyVisibility, updateSelectedFilter } from './map.js';
+import { THREAT_LABELS, THREAT_COLORS, billWebUrl, stateRepUrl, formatActionDate } from './congress.js';
 
 function safeUrl(url) {
   try {
@@ -261,38 +262,86 @@ export function openInfoPanel(props, parentProps, riskProps) {
 
   const riskContainer = document.getElementById("info-panel-risk");
   if (riskProps && riskProps.risk_level) {
-    const isBaseline = riskProps.risk_level === "Baseline";
-    
-    let bgColor = "#fff0f0";
-    let borderColor = "#ffcccc";
-    
-    if (isBaseline) {
-      bgColor = "#f0f0f0";
-      borderColor = "#cccccc";
-    } else if (riskProps.risk_level == 1 || riskProps.risk_level == 2) {
-      bgColor = "#fff8e6";
-      borderColor = "#ffe0b2";
-    } else if (riskProps.risk_level == "Administrative") {
-      bgColor = "#eef4fa";
-      borderColor = "#cce0f5";
-    }
+    const lvl = Number(riskProps.risk_level);
 
-    riskContainer.style.background = bgColor;
-    riskContainer.style.border = `1px solid ${borderColor}`;
-    
+    // Background/border tint by severity
+    let bgColor     = "#fff0f0";
+    let borderColor = "#ffcccc";
+    if (riskProps.threat_type === "administrative" || riskProps.risk_level === "Administrative") {
+      bgColor = "#eef4fa"; borderColor = "#cce0f5";
+    } else if (riskProps.risk_level === "Baseline") {
+      bgColor = "#f0f0f0"; borderColor = "#cccccc";
+    } else if (lvl <= 2) {
+      bgColor = "#fff8e6"; borderColor = "#ffe0b2";
+    }
+    riskContainer.style.background  = bgColor;
+    riskContainer.style.border      = `1px solid ${borderColor}`;
+    riskContainer.style.borderRadius = "6px";
+    riskContainer.style.marginTop    = "12px";
+    riskContainer.style.fontSize     = "13px";
+    riskContainer.style.overflow     = "hidden";
+
+    // Level label
     const label = riskProps.risk_label || `Level ${riskProps.risk_level}`;
     document.getElementById("info-panel-risk-label").textContent = `At Risk: ${label}`;
-    
-    if (riskProps.bill_title) {
-      document.getElementById("info-panel-risk-bill-title").textContent = riskProps.bill_title;
-      document.getElementById("info-panel-risk-bill-title").style.display = "block";
+
+    // Threat type badge
+    const badge = document.getElementById("info-panel-threat-badge");
+    const tt    = riskProps.threat_type;
+    if (tt && THREAT_LABELS[tt]) {
+      const col = THREAT_COLORS[tt] || "#888";
+      badge.textContent      = THREAT_LABELS[tt];
+      badge.style.cssText    = `background:${col}1a;color:${col};border-color:${col}44;display:inline-block;`;
     } else {
-      document.getElementById("info-panel-risk-bill-title").style.display = "none";
+      badge.style.display = "none";
     }
-    
-    document.getElementById("info-panel-risk-bill-id").textContent = riskProps.bill_id || "";
-    document.getElementById("info-panel-risk-action").textContent = riskProps.latest_action || "Administrative Action";
-    
+
+    // Bill title
+    const titleEl = document.getElementById("info-panel-risk-bill-title");
+    if (riskProps.bill_title) {
+      titleEl.textContent  = riskProps.bill_title;
+      titleEl.style.display = "block";
+    } else {
+      titleEl.style.display = "none";
+    }
+
+    // Bill ID + action text
+    document.getElementById("info-panel-risk-bill-id").textContent =
+      riskProps.bill_id ? riskProps.bill_id + " · " : "";
+    document.getElementById("info-panel-risk-action").textContent =
+      riskProps.latest_action || "Administrative Action";
+
+    // Last-action date
+    const dateEl = document.getElementById("info-panel-risk-date");
+    const formatted = formatActionDate(riskProps.latest_action_date);
+    if (formatted) {
+      dateEl.textContent  = "Last action: " + formatted;
+      dateEl.style.display = "block";
+    } else {
+      dateEl.style.display = "none";
+    }
+
+    // Congress.gov bill link
+    const billLink = document.getElementById("info-panel-bill-link");
+    const webUrl   = billWebUrl(riskProps.bill_id);
+    if (webUrl) {
+      billLink.href         = webUrl;
+      billLink.style.display = "inline-block";
+    } else {
+      billLink.style.display = "none";
+    }
+
+    // State delegation rep link
+    const repLink  = document.getElementById("info-panel-rep-link");
+    const stateName = (riskProps.state_nm) || props.State_Nm;
+    const repUrl   = stateRepUrl(stateName);
+    if (repUrl) {
+      repLink.href         = repUrl;
+      repLink.style.display = "inline-block";
+    } else {
+      repLink.style.display = "none";
+    }
+
     riskContainer.style.display = "block";
   } else {
     riskContainer.style.display = "none";

@@ -11,6 +11,29 @@
   <div id="map-mode-banner" style="display:none"></div>
   <div id="tooltip"></div>
 
+  <!-- ── At-Risk List Panel ─────────────────────────────────────────────── -->
+  <button id="risk-list-toggle" aria-label="Show at-risk units">
+    <span class="risk-toggle-warn" aria-hidden="true">⚠</span>Loading…
+  </button>
+
+  <div id="risk-list-panel" role="complementary" aria-label="At-risk units list">
+    <div id="risk-list-header">
+      <span>⚠ At-Risk Units</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <select id="risk-list-filter" aria-label="Filter by threat type">
+          <option value="all">All types</option>
+          <option value="sale-transfer">Sale / Transfer</option>
+          <option value="rmp-revision">RMP Rollback</option>
+          <option value="extraction">Extraction</option>
+          <option value="administrative">Administrative</option>
+        </select>
+        <button id="risk-list-close" aria-label="Close panel">&#x2715;</button>
+      </div>
+    </div>
+    <div id="risk-list-items"></div>
+  </div>
+
+  <!-- ── Info Panel (right sidebar) ────────────────────────────────────── -->
   <div id="info-panel">
     <div id="info-panel-header">
       <div>
@@ -23,16 +46,43 @@
     <div id="info-panel-body">
       <div id="info-panel-meta"></div>
 
-      <div id="info-panel-risk" style="display:none; padding:10px 12px; margin-top:12px; border-radius:4px; font-size:13px; line-height:1.4;">
-        <div style="font-weight:600; margin-bottom:4px; display:flex; align-items:center;">
-          <span style="margin-right:6px;">⚠️</span>
+      <!-- Risk section — shown only when unit is in at-risk.geojson -->
+      <div id="info-panel-risk" style="display:none;">
+
+        <!-- Row 1: ⚠ level label + threat type badge -->
+        <div class="risk-box-header">
+          <span class="risk-warn-icon" aria-hidden="true">⚠️</span>
           <span id="info-panel-risk-label"></span>
+          <span id="info-panel-threat-badge" class="threat-badge" style="display:none;"></span>
         </div>
-        <div id="info-panel-risk-bill-title" style="margin-bottom:6px; color:#111;"></div>
-        <div style="color:#555; font-size:11px;">
-          <strong id="info-panel-risk-bill-id"></strong> &middot; <span id="info-panel-risk-action"></span>
+
+        <!-- Bill title -->
+        <div id="info-panel-risk-bill-title" class="risk-box-title" style="display:none;"></div>
+
+        <!-- Bill ID · latest action text -->
+        <div class="risk-box-action">
+          <strong id="info-panel-risk-bill-id"></strong>
+          <span id="info-panel-risk-action"></span>
         </div>
-      </div>
+
+        <!-- Formatted last-action date -->
+        <div id="info-panel-risk-date" class="risk-box-date" style="display:none;"></div>
+
+        <!-- External links: congress.gov + rep lookup -->
+        <div class="risk-box-links">
+          <a id="info-panel-bill-link"
+             href="#" target="_blank" rel="noopener noreferrer"
+             class="risk-box-link" style="display:none;">
+            View on Congress.gov ↗
+          </a>
+          <a id="info-panel-rep-link"
+             href="#" target="_blank" rel="noopener noreferrer"
+             class="risk-box-link risk-box-link--secondary" style="display:none;">
+            Contact your senators ↗
+          </a>
+        </div>
+
+      </div><!-- /info-panel-risk -->
 
       <div id="info-panel-parent-notice" style="display:none; font-size:11px; color:#444; background:#f8f9fa; border:1px solid #e2e8f0; border-left:3px solid #2a6496; padding:8px 12px; border-radius:4px; margin-top:12px; margin-bottom:16px; line-height:1.4;"></div>
 
@@ -53,6 +103,7 @@
     </div>
   </div>
 
+  <!-- ── Legend ─────────────────────────────────────────────────────────── -->
   <div id="legend">
     <div id="legend-header">
       <h3>Managing Agency</h3>
