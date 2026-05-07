@@ -159,6 +159,23 @@ def main():
             not_found.append(unit_nm)
             continue
 
+        # ── Sanity check: reject implausibly large dissolves ──────────────────
+        # A unit spanning >8° lat or >12° lon is almost certainly a name collision
+        # (e.g. "Indian Creek" across 20 states).  Project to WGS84 to check.
+        geom_wgs_check = (
+            gpd.GeoSeries([geom_utm], crs="EPSG:32612")
+            .to_crs("EPSG:4326")
+            .iloc[0]
+        )
+        b = geom_wgs_check.bounds  # (minx, miny, maxx, maxy)
+        lat_span = b[3] - b[1]
+        lon_span = b[2] - b[0]
+        if lat_span > 8 or lon_span > 12:
+            print(f"    SKIP '{unit_nm}': bbox {lat_span:.1f}° lat × {lon_span:.1f}° lon "
+                  f"— name collision across multiple states. Mark exclude=true in reviewed-matches.json.")
+            not_found.append(unit_nm)
+            continue
+
         geom_final, path, n_out = simplify_for_border(geom_utm, n_parts)
         print(f"    -> {n_parts} parts in, {n_out} out, path={path}, "
               f"level={m['risk_level']} ({m['risk_label']})")

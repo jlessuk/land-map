@@ -64,7 +64,13 @@ function clickUnit(feat) {
 }
 
 function closePanel() {
-  document.getElementById('risk-list-panel')?.classList.remove('open');
+  document.getElementById('risk-list-panel')?.classList.add('closed');
+  document.getElementById('risk-list-toggle')?.classList.add('panel-hidden');
+}
+
+function openPanel() {
+  document.getElementById('risk-list-panel')?.classList.remove('closed');
+  document.getElementById('risk-list-toggle')?.classList.remove('panel-hidden');
 }
 
 // ── Rendering ────────────────────────────────────────────────────────────────
@@ -163,9 +169,13 @@ export async function initRiskList(mapInstance) {
   // Update toggle button label with live count
   const n         = _features.length;
   const toggleBtn = document.getElementById('risk-list-toggle');
-  if (toggleBtn) {
-    toggleBtn.innerHTML =
-      `<span class="risk-toggle-warn" aria-hidden="true">⚠</span>${n} unit${n !== 1 ? 's' : ''} at risk`;
+  const labelSpan = document.getElementById('risk-list-toggle-label');
+  if (labelSpan) {
+    labelSpan.textContent = `${n} unit${n !== 1 ? 's' : ''} at risk`;
+  }
+  const countSpan = document.getElementById('risk-list-count');
+  if (countSpan) {
+    countSpan.textContent = `${n} Unit${n !== 1 ? 's' : ''} At Risk`;
   }
 
   // Wire filter dropdown
@@ -177,10 +187,8 @@ export async function initRiskList(mapInstance) {
   // Wire close button
   document.getElementById('risk-list-close')?.addEventListener('click', closePanel);
 
-  // Wire toggle button (open/close panel)
-  toggleBtn?.addEventListener('click', () => {
-    document.getElementById('risk-list-panel')?.classList.toggle('open');
-  });
+  // Toggle button reopens the panel
+  toggleBtn?.addEventListener('click', openPanel);
 
   renderList();
 }

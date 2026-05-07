@@ -11,11 +11,11 @@ def auto_accept():
         print("No pending matches.")
         return
 
-    with open(PENDING_PATH, "r") as f:
+    with open(PENDING_PATH, "r", encoding="utf-8") as f:
         pending = json.load(f)
 
     if REVIEWED_PATH.exists():
-        with open(REVIEWED_PATH, "r") as f:
+        with open(REVIEWED_PATH, "r", encoding="utf-8") as f:
             reviewed = json.load(f)
     else:
         reviewed = []
@@ -55,11 +55,11 @@ def auto_accept():
                     accepted_count += 1
                     print(f"Auto-accepted: {match['unit_nm']} (Risk Level {bill['risk_level']})")
 
-    with open(REVIEWED_PATH, "w") as f:
-        json.dump(reviewed, f, indent=2)
+    with open(REVIEWED_PATH, "w", encoding="utf-8") as f:
+        json.dump(reviewed, f, indent=2, ensure_ascii=False)
 
     # Clear pending-review.json
-    with open(PENDING_PATH, "w") as f:
+    with open(PENDING_PATH, "w", encoding="utf-8") as f:
         json.dump([], f, indent=2)
 
     print(f"Auto-accepted {accepted_count} matches.")

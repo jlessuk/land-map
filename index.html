@@ -13,12 +13,12 @@
 
   <!-- ── At-Risk List Panel ─────────────────────────────────────────────── -->
   <button id="risk-list-toggle" aria-label="Show at-risk units">
-    <span class="risk-toggle-warn" aria-hidden="true">⚠</span>Loading…
+    <span class="risk-toggle-warn" aria-hidden="true">⚠</span><span id="risk-list-toggle-label">At-Risk Units</span>
   </button>
 
   <div id="risk-list-panel" role="complementary" aria-label="At-risk units list">
     <div id="risk-list-header">
-      <span>⚠ At-Risk Units</span>
+      <span>⚠ <span id="risk-list-count">At-Risk Units</span></span>
       <div style="display:flex;align-items:center;gap:6px;">
         <select id="risk-list-filter" aria-label="Filter by threat type">
           <option value="all">All types</option>
