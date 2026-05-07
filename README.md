@@ -68,21 +68,22 @@ The MVP is a working news layer: readers visit the map, see pins on the land tha
 src/                        Frontend (Vite + Vanilla JS)
   app.js                    Entry point — boots data, UI, map
   map.js                    MapLibre setup, layers, hover/click handlers
+  news.js                   Clustered news-pin layer + click → info panel
   ui.js                     Info panel, legend, tooltip
-  risk-list.js              At-risk units floating panel
+  risk-list.js              At-risk units floating panel (hidden; RISK_LAYER_ENABLED flag)
   data.js                   Agency colors/labels, PAD-US field helpers, data loader
-  state.js                  Shared app state (hidden agencies, hovered unit, etc.)
+  state.js                  Shared app state + RISK_LAYER_ENABLED feature flag
   congress.js               Bill URL builder, threat type labels/colors
   style.css
 
 scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
 
-  — News pipeline (build next) —
-  fetch_news.py             Fetch RSS feeds from conservation/land news sources
-  tag_stories.py            Match story text to PAD-US unit names
-  generate_stories.py       Join matches to unit centroids → stories.json
+  — News pipeline —
+  fetch_news.py             Fetch RSS feeds from 18 conservation/land outlets → news-raw.json
+  tag_stories.py            Match article text to PAD-US unit names → news-tagged.json
+  generate_stories.py       Merge auto + hand-curated → stories.json / stories.geojson
 
-  — Legislative pipeline (partially built, lower priority) —
+  — Legislative pipeline (deprioritized; hidden behind feature flag) —
   fetch_bills.py            Pull recent bills from Congress.gov API
   match_bills.py            Match bill text against PAD-US unit names
   classify_risk.py          Assign risk level 1–5 from bill status
@@ -95,24 +96,30 @@ scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
   build_national_geojson.py One-time: combine per-state GeoJSONs into national file
   build_name_index.py       One-time: build unit-name → agency/bbox lookup index
 
+.github/workflows/
+  news-pipeline.yml         Daily cron: fetch → tag → generate → commit + push
+
 upload-worker/              Cloudflare Worker for large R2 uploads (>300MB)
   index.js
   wrangler.toml
 
 public/data/                Static files served to the browser
-  at-risk.geojson           At-risk unit boundaries + risk metadata  ← pipeline output
+  at-risk.geojson           At-risk unit boundaries + risk metadata
+  stories.json              News stories matched to land units  ← pipeline output
+  stories-by-unit.json      Unit name → [story ids] mapping  ← pipeline output
+  stories.geojson           GeoJSON Points (one per unit) for map news pins  ← pipeline output
   units-wy.json             Unit descriptions (Wyoming only, for info panel)
-  stories.json              News stories matched to land units  ← pipeline output (empty now)
-  stories-by-unit.json      Story → unit mapping  ← pipeline output (empty now)
 
 data/                       Local pipeline staging — gitignored, never commit
   pad-us-national.geojson   Full national PAD-US (652k features, ~3GB)
-  unit-name-index.json      Unit name → agency/bbox lookup (built by build_name_index.py)
+  unit-name-index.json      Unit name → agency/bbox lookup (also on R2 for CI)
+  news-raw.json             Raw RSS fetch output
+  news-tagged.json          Articles with matched PAD-US units
   bills-raw.json            Raw Congress.gov fetch output
   pending-review.json       Matched bills awaiting review
   reviewed-matches.json     Accepted matches — source of truth for the at-risk layer
-  false-positives.json      Rejected matches (used to tune the matcher)
 
+run_news.bat                Runs the full news pipeline locally (steps 1–3)
 run_all.bat                 Runs the full legislative pipeline locally (steps 1–5)
 ```
 
@@ -129,13 +136,40 @@ Opens at http://localhost:5173. Tiles load from Cloudflare R2 — no local PMTil
 **Python venv** (one-time setup):
 ```
 python -m venv scripts/venv
-scripts\venv\Scripts\pip install geopandas pyogrio requests feedparser
+scripts\venv\Scripts\pip install geopandas pyogrio requests feedparser sgmllib3k
 ```
 
 **`.env` file** (create at project root, never commit):
 ```
 CONGRESS_API_KEY=<key from api.congress.gov — free>
 UPLOAD_SECRET=<shared secret matching the upload-worker>
+```
+
+---
+
+## Running the news pipeline
+
+```
+run_news.bat
+```
+
+Or step by step:
+```bat
+scripts\venv\Scripts\python.exe scripts\fetch_news.py --days 90
+scripts\venv\Scripts\python.exe scripts\tag_stories.py
+scripts\venv\Scripts\python.exe scripts\generate_stories.py
+```
+
+After `generate_stories.py` finishes, commit the three output files and push:
+```
+git add public/data/stories.json public/data/stories-by-unit.json public/data/stories.geojson
+git commit -m "chore: refresh news stories"
+git push
+```
+
+**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC. It downloads `unit-name-index.json` from R2, so you must upload it once before enabling the workflow:
+```
+scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.json unit-name-index.json
 ```
 
 ---
@@ -234,21 +268,18 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] National PAD-US base map (652,827 features, zoom 4–14)
 - [x] At-risk border layer (5-level risk spectrum, morphological closing for BLM checkerboard geometry)
 - [x] Congress.gov legislative pipeline: fetch → match → classify → auto-accept → generate
-- [x] 12 at-risk units on map (6 enacted / 1 elevated / 5 watch)
-- [x] Floating at-risk units panel: always open, click to fly + open info panel
-- [x] Info panel: threat type badge, bill details, Congress.gov link, state representative lookup
+- [x] 12 at-risk units tracked (6 enacted / 1 elevated / 5 watch) — hidden behind `RISK_LAYER_ENABLED` flag pending news MVP
+- [x] **News pipeline** (2026-05-06): `fetch_news.py` (18 RSS sources) → `tag_stories.py` (9,824 federal units) → `generate_stories.py` → `stories.geojson`
+- [x] **News pin layer**: clustered orange circles on the map, click pin → info panel with story cards
+- [x] GitHub Actions daily cron (`news-pipeline.yml`) — downloads index from R2, refreshes stories, commits + pushes
+- [x] Info panel: agency badge, story cards with headline/source/date/tags
 
-### MVP — News layer (build next)
-- [ ] `scripts/fetch_news.py` — fetch RSS feeds from ~10 conservation/public lands outlets
-- [ ] `scripts/tag_stories.py` — match story text to PAD-US unit names (same index, same fuzzy logic as the bill matcher)
-- [ ] `scripts/generate_stories.py` — join matches to unit centroids, write `public/data/stories.json`
-- [ ] Map layer — clickable story pins, clustered at low zoom, panel shows headline/source/date/link
-- [ ] GitHub Actions — daily cron to keep news fresh automatically
-
-### After MVP
-- [ ] Legislative pipeline automation — GitHub Actions daily cron, flags new matches for human review
-- [ ] Land use data — what is each parcel used for? (BLM RMP documents, USFS forest plans, Recreation.gov)
+### Next
+- [ ] Upload `unit-name-index.json` to R2 to activate GitHub Actions automation
+- [ ] Expand RSS source list and tune matcher to increase hit rate (currently ~1.4% of articles match a named unit)
+- [ ] Re-enable legislative risk layer (`RISK_LAYER_ENABLED = true`) once news layer is proven stable
 - [ ] Mobile layout
+- [ ] Land use data — what is each parcel used for? (BLM RMP documents, USFS forest plans, Recreation.gov)
 - [ ] Embed code
 
 ---
