@@ -1,11 +1,17 @@
 export const DEFAULT_HIDDEN = new Set(["state", "local", "other", "dod", "othf", "usbr"]);
 export const hidden = new Set(DEFAULT_HIDDEN);
 
+// ── Feature flag ──────────────────────────────────────────────────────────────
+// Set to true to re-enable the legislative at-risk layer and its UI.
+// Search "RISK_LAYER_ENABLED" to find every touch point.
+// See CLAUDE.md for context on why this is currently off.
+export const RISK_LAYER_ENABLED = false;
+
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
   parentLineText: "",
-  showRiskLayer: true,
+  showRiskLayer: RISK_LAYER_ENABLED,
 
   unitsData: {},
   storiesData: {},

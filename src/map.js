@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
-import { state, hidden } from './state.js';
+import { state, hidden, RISK_LAYER_ENABLED } from './state.js';
 import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
@@ -277,13 +277,17 @@ export function initMap() {
       }
     }
 
-    map.addSource("at-risk", {
-      type: "geojson",
-      data: "/data/at-risk.geojson"
-    });
+    // RISK_LAYER_ENABLED: source + all three risk layers are skipped when flag is false.
+    // Search "RISK_LAYER_ENABLED" to find every touch point.
+    if (RISK_LAYER_ENABLED) {
+      map.addSource("at-risk", {
+        type: "geojson",
+        data: "/data/at-risk.geojson"
+      });
+    }
 
     // ── Distant blob hatch (fades OUT as you zoom in to state level ~zoom 6) ──
-    map.addLayer({
+    if (RISK_LAYER_ENABLED) map.addLayer({
       id: "padus-risk-blob",
       type: "fill",
       source: "at-risk",
@@ -352,87 +356,89 @@ export function initMap() {
 
     applyVisibility();
 
-    // Fetch at-risk data to build exact hatch fill + subtle border on true parcels
-    fetch("/data/at-risk.geojson")
-      .then(res => res.json())
-      .then(data => {
-        const infoByUnit = {}; // unit_nm → { agency, risk_level }
-        if (data.features) {
-          data.features.forEach(f => {
-            const { unit_nm, agency, risk_level } = f.properties;
-            if (unit_nm && risk_level) {
-              infoByUnit[unit_nm] = { agency: agency || "BLM", level: String(risk_level) };
+    // RISK_LAYER_ENABLED: exact-parcel risk layers (padus-exact-risk-fill / border) skipped when false
+    if (RISK_LAYER_ENABLED) {
+      fetch("/data/at-risk.geojson")
+        .then(res => res.json())
+        .then(data => {
+          const infoByUnit = {}; // unit_nm → { agency, risk_level }
+          if (data.features) {
+            data.features.forEach(f => {
+              const { unit_nm, agency, risk_level } = f.properties;
+              if (unit_nm && risk_level) {
+                infoByUnit[unit_nm] = { agency: agency || "BLM", level: String(risk_level) };
+              }
+            });
+          }
+
+          const units = Object.keys(infoByUnit);
+          if (units.length === 0) return;
+
+          // Build match expressions for pattern name and border color per unit
+          const patternExpr = ["match", ["get", "Unit_Nm"]];
+          const borderColorExpr = ["match", ["get", "Unit_Nm"]];
+          const borderWidthExpr = ["match", ["get", "Unit_Nm"]];
+
+          for (const unit of units) {
+            const { agency, level } = infoByUnit[unit];
+            const safeAgency = agencyColors[agency] ? agency : "BLM";
+            const safeLevel  = RISK_COLORS[level]    ? level  : "1";
+            patternExpr.push(unit, `hatch-${safeAgency}-${safeLevel}`);
+
+            const bColor = RISK_COLORS[level] || "#555555";
+            const bWidth = ({ "1": 1.5, "2": 2, "3": 3, "4": 4, "5": 5 })[level] || 2;
+            borderColorExpr.push(unit, bColor);
+            borderWidthExpr.push(unit, bWidth);
+          }
+          patternExpr.push(""); // fallback → empty string skips the pattern
+          borderColorExpr.push("rgba(0,0,0,0)");
+          borderWidthExpr.push(0);
+
+          const riskVis = state.showRiskLayer ? "visible" : "none";
+
+          // Exact hatch fill — fades IN as zoom rises through 6–8
+          map.addLayer({
+            id: "padus-exact-risk-fill",
+            type: "fill",
+            source: "padus",
+            "source-layer": "padus",
+            layout: { visibility: riskVis },
+            filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
+            paint: {
+              "fill-pattern": patternExpr,
+              "fill-opacity": [
+                "interpolate", ["linear"], ["zoom"],
+                8, 0,
+                10, 0.95
+              ]
             }
-          });
-        }
+          }, "padus-fws-selected");
 
-        const units = Object.keys(infoByUnit);
-        if (units.length === 0) return;
-
-        // Build match expressions for pattern name and border color per unit
-        const patternExpr = ["match", ["get", "Unit_Nm"]];
-        const borderColorExpr = ["match", ["get", "Unit_Nm"]];
-        const borderWidthExpr = ["match", ["get", "Unit_Nm"]];
-
-        for (const unit of units) {
-          const { agency, level } = infoByUnit[unit];
-          const safeAgency = agencyColors[agency] ? agency : "BLM";
-          const safeLevel  = RISK_COLORS[level]    ? level  : "1";
-          patternExpr.push(unit, `hatch-${safeAgency}-${safeLevel}`);
-
-          const bColor = RISK_COLORS[level] || "#555555";
-          const bWidth = ({ "1": 1.5, "2": 2, "3": 3, "4": 4, "5": 5 })[level] || 2;
-          borderColorExpr.push(unit, bColor);
-          borderWidthExpr.push(unit, bWidth);
-        }
-        patternExpr.push(""); // fallback → empty string skips the pattern
-        borderColorExpr.push("rgba(0,0,0,0)");
-        borderWidthExpr.push(0);
-
-        const riskVis = state.showRiskLayer ? "visible" : "none";
-
-        // Exact hatch fill — fades IN as zoom rises through 6–8
-        map.addLayer({
-          id: "padus-exact-risk-fill",
-          type: "fill",
-          source: "padus",
-          "source-layer": "padus",
-          layout: { visibility: riskVis },
-          filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
-          paint: {
-            "fill-pattern": patternExpr,
-            "fill-opacity": [
-              "interpolate", ["linear"], ["zoom"],
-              8, 0,
-              10, 0.95
-            ]
-          }
-        }, "padus-fws-selected");
-
-        // Subtle risk-colored border on exact parcels — fades in at zoom 7
-        map.addLayer({
-          id: "padus-exact-risk-border",
-          type: "line",
-          source: "padus",
-          "source-layer": "padus",
-          layout: { visibility: riskVis },
-          filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
-          paint: {
-            "line-color": borderColorExpr,
-            "line-width": [
-              "interpolate", ["linear"], ["zoom"],
-              7, ["*", 0.4, borderWidthExpr],
-              11, borderWidthExpr
-            ],
-            "line-opacity": [
-              "interpolate", ["linear"], ["zoom"],
-              8, 0,
-              10, 0.85
-            ]
-          }
-        }, "padus-fws-selected");
-      })
-      .catch(err => console.error("Failed to load at-risk exact layers", err));
+          // Subtle risk-colored border on exact parcels — fades in at zoom 7
+          map.addLayer({
+            id: "padus-exact-risk-border",
+            type: "line",
+            source: "padus",
+            "source-layer": "padus",
+            layout: { visibility: riskVis },
+            filter: ["in", ["get", "Unit_Nm"], ["literal", units]],
+            paint: {
+              "line-color": borderColorExpr,
+              "line-width": [
+                "interpolate", ["linear"], ["zoom"],
+                7, ["*", 0.4, borderWidthExpr],
+                11, borderWidthExpr
+              ],
+              "line-opacity": [
+                "interpolate", ["linear"], ["zoom"],
+                8, 0,
+                10, 0.85
+              ]
+            }
+          }, "padus-fws-selected");
+        })
+        .catch(err => console.error("Failed to load at-risk exact layers", err));
+    }
 
     // Hover interactions
     map.on("mousemove", "padus-fill", (e) => {
@@ -440,8 +446,10 @@ export function initMap() {
       const agency  = feature.properties.Mang_Name;
       const unit    = feature.properties.Unit_Nm;
 
-      const riskHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
-      const riskProps = riskHits.length ? riskHits[0].properties : null;
+      // RISK_LAYER_ENABLED: layer may not exist, so guard the query
+      const riskProps = RISK_LAYER_ENABLED
+        ? (map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] })[0]?.properties || null)
+        : null;
 
       showTooltip(e.originalEvent.clientX, e.originalEvent.clientY,
                   feature.properties, findParentUnit(feature.properties, e.features), riskProps);
@@ -491,7 +499,10 @@ export function initMap() {
       // Only close the panel if clicking genuinely empty space —
       // i.e. no padus-fill hit AND no at-risk blob hit either.
       const fillHits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
-      const blobHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
+      // RISK_LAYER_ENABLED: layer may not exist, so guard the query
+      const blobHits = RISK_LAYER_ENABLED
+        ? map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] })
+        : [];
       if (!fillHits.length && !blobHits.length) closeInfoPanel();
     });
 
@@ -507,14 +518,18 @@ export function initMap() {
         parentProps = null;
       }
 
-      const riskHits = map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] });
+      // RISK_LAYER_ENABLED: layer may not exist, so guard the query
+      const riskHits = RISK_LAYER_ENABLED
+        ? map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] })
+        : [];
       let riskProps = riskHits.length ? riskHits[0].properties : null;
       openInfoPanel(primaryProps, parentProps, riskProps);
     });
 
     // Click on at-risk blob when the underlying padus-fill is hidden (all agencies unchecked).
     // Query source features directly to bypass the visibility filter and still open the panel.
-    map.on("click", "padus-risk-blob", (e) => {
+    // RISK_LAYER_ENABLED: entire handler skipped when flag is false (layer doesn't exist)
+    if (RISK_LAYER_ENABLED) map.on("click", "padus-risk-blob", (e) => {
       // If padus-fill already handled this click, don't double-fire
       const fillHits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
       if (fillHits.length) return;

@@ -9,6 +9,7 @@
 import { openInfoPanel } from './ui.js';
 import { updateSelectedFilter } from './map.js';
 import { THREAT_LABELS, THREAT_COLORS } from './congress.js';
+import { RISK_LAYER_ENABLED } from './state.js';
 
 const LEVEL_COLORS = {
   5: '#990000', 4: '#CC3300', 3: '#D46600', 2: '#D49A33', 1: '#888888',
@@ -155,6 +156,12 @@ function renderList() {
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 export async function initRiskList(mapInstance) {
+  // RISK_LAYER_ENABLED: bail out early — panel + toggle stay hidden, no fetch
+  if (!RISK_LAYER_ENABLED) {
+    document.getElementById('risk-list-panel')?.classList.add('closed');
+    return;
+  }
+
   _map = mapInstance;
 
   try {

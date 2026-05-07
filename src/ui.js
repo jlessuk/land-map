@@ -1,4 +1,4 @@
-import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels } from './state.js';
+import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels, RISK_LAYER_ENABLED } from './state.js';
 import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from './data.js';
 import { applyVisibility, updateSelectedFilter } from './map.js';
 import { THREAT_LABELS, THREAT_COLORS, billWebUrl, stateRepUrl, formatActionDate } from './congress.js';
@@ -65,68 +65,72 @@ export function initLegend() {
     applyVisibility();
   });
 
-  const legendDivider2 = document.createElement("hr");
-  legendDivider2.className = "legend-divider";
-  legend.appendChild(legendDivider2);
+  // RISK_LAYER_ENABLED: entire At-Risk Parcels legend section hidden when flag is false.
+  // Re-enable by setting RISK_LAYER_ENABLED = true in state.js.
+  if (RISK_LAYER_ENABLED) {
+    const legendDivider2 = document.createElement("hr");
+    legendDivider2.className = "legend-divider";
+    legend.appendChild(legendDivider2);
 
-  const riskHeadingLabel = document.createElement("label");
-  riskHeadingLabel.className = "legend-story-heading";
-  riskHeadingLabel.style.display = "flex";
-  riskHeadingLabel.style.alignItems = "center";
-  riskHeadingLabel.style.cursor = "pointer";
+    const riskHeadingLabel = document.createElement("label");
+    riskHeadingLabel.className = "legend-story-heading";
+    riskHeadingLabel.style.display = "flex";
+    riskHeadingLabel.style.alignItems = "center";
+    riskHeadingLabel.style.cursor = "pointer";
 
-  const riskToggleCb = document.createElement("input");
-  riskToggleCb.type = "checkbox";
-  riskToggleCb.checked = true;
-  riskToggleCb.style.marginRight = "6px";
-  
-  const riskHeadingText = document.createElement("span");
-  riskHeadingText.textContent = "At-Risk Parcels";
-  
-  riskHeadingLabel.appendChild(riskToggleCb);
-  riskHeadingLabel.appendChild(riskHeadingText);
-  legend.appendChild(riskHeadingLabel);
+    const riskToggleCb = document.createElement("input");
+    riskToggleCb.type = "checkbox";
+    riskToggleCb.checked = true;
+    riskToggleCb.style.marginRight = "6px";
 
-  riskToggleCb.addEventListener("change", () => {
-    state.showRiskLayer = riskToggleCb.checked;
-    applyVisibility();
-  });
+    const riskHeadingText = document.createElement("span");
+    riskHeadingText.textContent = "At-Risk Parcels";
 
-  const riskStyles = [
-    { label: "Level 1: Watch", border: "1.5px dashed #D49A33", casing: "#FFD580" },
-    { label: "Level 2: Elevated", border: "2px solid #D48A1A", casing: "#FFC04D" },
-    { label: "Level 3: High", border: "3px solid #D46600", casing: "#FF9933" },
-    { label: "Level 4: Critical", border: "4px solid #CC3300", casing: "#FF6600" },
-    { label: "Level 5: Active", border: "5px solid #990000", casing: "#FF0000" },
-    { label: "Administrative", border: "2px dotted #4A7BA7", casing: "#A0C0E0" }
-  ];
+    riskHeadingLabel.appendChild(riskToggleCb);
+    riskHeadingLabel.appendChild(riskHeadingText);
+    legend.appendChild(riskHeadingLabel);
 
-  for (const style of riskStyles) {
-    const row = document.createElement("div");
-    row.className = "legend-story-row";
-    
-    const dash = document.createElement("div");
-    dash.className = "legend-story-dash";
-    dash.style.height = "8px";
-    dash.style.marginTop = "2px";
-    if (style.border) {
-      // Border style: casing color as background, colored border on top
-      dash.style.background = style.casing;
-      dash.style.border = style.border;
-    } else {
-      // Fill style (e.g. Baseline): solid swatch with opacity to suggest the tint
-      dash.style.background = style.casing;
-      dash.style.opacity = "0.7";
-      dash.style.borderRadius = "2px";
+    riskToggleCb.addEventListener("change", () => {
+      state.showRiskLayer = riskToggleCb.checked;
+      applyVisibility();
+    });
+
+    const riskStyles = [
+      { label: "Level 1: Watch", border: "1.5px dashed #D49A33", casing: "#FFD580" },
+      { label: "Level 2: Elevated", border: "2px solid #D48A1A", casing: "#FFC04D" },
+      { label: "Level 3: High", border: "3px solid #D46600", casing: "#FF9933" },
+      { label: "Level 4: Critical", border: "4px solid #CC3300", casing: "#FF6600" },
+      { label: "Level 5: Active", border: "5px solid #990000", casing: "#FF0000" },
+      { label: "Administrative", border: "2px dotted #4A7BA7", casing: "#A0C0E0" }
+    ];
+
+    for (const style of riskStyles) {
+      const row = document.createElement("div");
+      row.className = "legend-story-row";
+
+      const dash = document.createElement("div");
+      dash.className = "legend-story-dash";
+      dash.style.height = "8px";
+      dash.style.marginTop = "2px";
+      if (style.border) {
+        // Border style: casing color as background, colored border on top
+        dash.style.background = style.casing;
+        dash.style.border = style.border;
+      } else {
+        // Fill style (e.g. Baseline): solid swatch with opacity to suggest the tint
+        dash.style.background = style.casing;
+        dash.style.opacity = "0.7";
+        dash.style.borderRadius = "2px";
+      }
+
+      const span = document.createElement("span");
+      span.textContent = style.label;
+      span.style.fontSize = "0.85em";
+
+      row.appendChild(dash);
+      row.appendChild(span);
+      legend.appendChild(row);
     }
-
-    const span = document.createElement("span");
-    span.textContent = style.label;
-    span.style.fontSize = "0.85em";
-
-    row.appendChild(dash);
-    row.appendChild(span);
-    legend.appendChild(row);
   }
 
   const rowsByName = {};
