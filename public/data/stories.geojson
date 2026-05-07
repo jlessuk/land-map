@@ -1,0 +1,258 @@
+{
+  "type": "FeatureCollection",
+  "generated": "2026-05-07T03:24:52Z",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.38071,
+          43.64629
+        ]
+      },
+      "properties": {
+        "unit_name": "Teton National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 1660590.0,
+        "story_count": 8,
+        "latest_date": "2026-04-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.9637,
+          42.61965
+        ]
+      },
+      "properties": {
+        "unit_name": "Bridger National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 1734333.0,
+        "story_count": 7,
+        "latest_date": "2026-04-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.43541,
+          43.74853
+        ]
+      },
+      "properties": {
+        "unit_name": "Shoshone National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 2439182.0,
+        "story_count": 2,
+        "latest_date": "2026-04-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -107.45034,
+          44.51062
+        ]
+      },
+      "properties": {
+        "unit_name": "Bighorn National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 1105301.0,
+        "story_count": 2,
+        "latest_date": "2026-04-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.28448,
+          41.82006
+        ]
+      },
+      "properties": {
+        "unit_name": "Medicine Bow National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 1084478.0,
+        "story_count": 2,
+        "latest_date": "2026-04-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.49008,
+          44.62071
+        ]
+      },
+      "properties": {
+        "unit_name": "Yellowstone National Park",
+        "agency": "NPS",
+        "state_nm": "",
+        "total_acres": 2199453.0,
+        "story_count": 6,
+        "latest_date": "2026-05-06"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.19047,
+          41.80126
+        ]
+      },
+      "properties": {
+        "unit_name": "Rock Springs Field Office",
+        "agency": "BLM",
+        "state_nm": "",
+        "total_acres": 3606802.0,
+        "story_count": 2,
+        "latest_date": "2025-12-22"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.09223,
+          42.9692
+        ]
+      },
+      "properties": {
+        "unit_name": "Pinedale Field Office",
+        "agency": "BLM",
+        "state_nm": "",
+        "total_acres": 925688.0,
+        "story_count": 1,
+        "latest_date": "2025-10-24"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.34874,
+          41.71572
+        ]
+      },
+      "properties": {
+        "unit_name": "Rawlins Field Office",
+        "agency": "BLM",
+        "state_nm": "",
+        "total_acres": 3531876.0,
+        "story_count": 1,
+        "latest_date": "2025-10-24"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.67269,
+          43.56008
+        ]
+      },
+      "properties": {
+        "unit_name": "National Elk Refuge",
+        "agency": "FWS",
+        "state_nm": "",
+        "total_acres": 49708.0,
+        "story_count": 2,
+        "latest_date": "2026-03-15"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.86084,
+          41.847
+        ]
+      },
+      "properties": {
+        "unit_name": "Seedskadee National Wildlife Refuge",
+        "agency": "FWS",
+        "state_nm": "",
+        "total_acres": 51970.0,
+        "story_count": 1,
+        "latest_date": "2025-04-19"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -111.72064,
+          37.50879
+        ]
+      },
+      "properties": {
+        "unit_name": "Grand Staircase-Escalante National Monument",
+        "agency": "BLM",
+        "state_nm": "",
+        "total_acres": 1882239.0,
+        "story_count": 1,
+        "latest_date": "2026-05-05"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -91.57932,
+          47.71471
+        ]
+      },
+      "properties": {
+        "unit_name": "Superior National Forest",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 2093604.0,
+        "story_count": 1,
+        "latest_date": "2026-04-18"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -91.23633,
+          48.069
+        ]
+      },
+      "properties": {
+        "unit_name": "Boundary Waters Canoe Area Wilderness",
+        "agency": "USFS",
+        "state_nm": "",
+        "total_acres": 1098788.0,
+        "story_count": 1,
+        "latest_date": "2026-04-18"
+      }
+    }
+  ]
+}

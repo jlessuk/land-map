@@ -1,13 +1,67 @@
 {
-  "Teton National Forest": ["story-001", "story-002", "story-003", "story-004", "story-009", "story-010", "story-011"],
-  "Bridger National Forest": ["story-001", "story-002", "story-003", "story-004", "story-009", "story-010", "story-011"],
-  "Shoshone National Forest": ["story-003", "story-011"],
-  "Bighorn National Forest": ["story-003", "story-011"],
-  "Medicine Bow National Forest": ["story-003", "story-011"],
-  "Yellowstone National Park": ["story-008"],
-  "Rock Springs Field Office": ["story-012", "story-013"],
-  "Pinedale Field Office": ["story-012"],
-  "Rawlins Field Office": ["story-012"],
-  "National Elk Refuge": ["story-005", "story-006"],
-  "Seedskadee National Wildlife Refuge": ["story-007"]
+  "Teton National Forest": [
+    "story-001",
+    "story-002",
+    "story-003",
+    "story-004",
+    "story-009",
+    "story-010",
+    "story-011",
+    "s-959f602e"
+  ],
+  "Bridger National Forest": [
+    "story-001",
+    "story-002",
+    "story-003",
+    "story-004",
+    "story-009",
+    "story-010",
+    "story-011"
+  ],
+  "Shoshone National Forest": [
+    "story-003",
+    "story-011"
+  ],
+  "Bighorn National Forest": [
+    "story-003",
+    "story-011"
+  ],
+  "Medicine Bow National Forest": [
+    "story-003",
+    "story-011"
+  ],
+  "Yellowstone National Park": [
+    "story-008",
+    "s-8b8aa979",
+    "s-070526a7",
+    "s-ed64a76a",
+    "s-56c9b40d",
+    "s-dc436941"
+  ],
+  "Rock Springs Field Office": [
+    "story-012",
+    "story-013"
+  ],
+  "Pinedale Field Office": [
+    "story-012"
+  ],
+  "Rawlins Field Office": [
+    "story-012"
+  ],
+  "National Elk Refuge": [
+    "story-005",
+    "story-006"
+  ],
+  "Seedskadee National Wildlife Refuge": [
+    "story-007"
+  ],
+  "Grand Staircase-Escalante National Monument": [
+    "s-c28b2a97"
+  ],
+  "Superior National Forest": [
+    "s-83baa040"
+  ],
+  "Boundary Waters Canoe Area Wilderness": [
+    "s-83baa040"
+  ]
 }

@@ -133,12 +133,31 @@ export function initLegend() {
     }
   }
 
+  // News pin legend entry — always shown
+  const newsDivider = document.createElement("hr");
+  newsDivider.className = "legend-divider";
+  legend.appendChild(newsDivider);
+
+  const newsRow = document.createElement("div");
+  newsRow.className = "legend-news-row";
+
+  const newsDot = document.createElement("div");
+  newsDot.className = "legend-news-dot";
+
+  const newsLabel = document.createElement("span");
+  newsLabel.className = "legend-news-label";
+  newsLabel.textContent = "In the news";
+
+  newsRow.appendChild(newsDot);
+  newsRow.appendChild(newsLabel);
+  legend.appendChild(newsRow);
+
   const rowsByName = {};
   for (const { group, row } of checkboxes) {
     for (const name of group.names) rowsByName[name] = row;
   }
   state.rowsByName = rowsByName;
-  
+
   updateToggleAllLabel();
 }
 

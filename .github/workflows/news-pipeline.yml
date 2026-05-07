@@ -1,0 +1,51 @@
+name: News Pipeline
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # 6 AM UTC daily
+  workflow_dispatch:        # allow manual runs from the GitHub UI
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write       # needed to push the updated GeoJSON
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install feedparser requests
+
+      - name: Download unit name index from R2
+        # The index is gitignored (59 MB). Upload it once with:
+        #   scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.json unit-name-index.json
+        run: |
+          mkdir -p data
+          curl -fL -o data/unit-name-index.json \
+            https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/unit-name-index.json
+
+      - name: Fetch news articles
+        run: python scripts/fetch_news.py --days 90
+
+      - name: Tag stories to land units
+        run: python scripts/tag_stories.py
+
+      - name: Generate output files
+        run: python scripts/generate_stories.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add public/data/stories.json \
+                  public/data/stories-by-unit.json \
+                  public/data/stories.geojson
+          git diff --cached --quiet && echo "No changes." && exit 0
+          git commit -m "chore: refresh news stories $(date -u +%Y-%m-%d)"
+          git push

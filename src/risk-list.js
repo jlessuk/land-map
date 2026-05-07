@@ -162,6 +162,9 @@ export async function initRiskList(mapInstance) {
     return;
   }
 
+  // Panel starts closed in HTML — open it now that we know the flag is on
+  document.getElementById('risk-list-panel')?.classList.remove('closed');
+
   _map = mapInstance;
 
   try {

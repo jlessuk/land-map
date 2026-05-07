@@ -6,7 +6,10 @@
     "source": "TRCP",
     "url": "https://www.trcp.org/2025/08/19/the-bridger-teton-national-forest-released-a-plan-revision-assessment-for-public-comment-why-do-sportspeople-need-to-engage/",
     "date": "2025-08-19",
-    "tags": ["forest-plan", "public-comment"],
+    "tags": [
+      "forest-plan",
+      "public-comment"
+    ],
     "approved": true
   },
   {
@@ -16,7 +19,10 @@
     "source": "WyoFile",
     "url": "https://wyofile.com/forest-service-looks-to-public-land-local-tax-dollars-to-house-its-workers/",
     "date": "2025-10-01",
-    "tags": ["infrastructure", "housing"],
+    "tags": [
+      "infrastructure",
+      "housing"
+    ],
     "approved": true
   },
   {
@@ -26,7 +32,10 @@
     "source": "Wyoming Public Media",
     "url": "https://www.wyomingpublicmedia.org/natural-resources-energy/2025-06-23/proposed-federal-public-land-sale-could-hit-btnf",
     "date": "2025-06-23",
-    "tags": ["sale-risk", "legislation"],
+    "tags": [
+      "sale-risk",
+      "legislation"
+    ],
     "approved": true
   },
   {
@@ -36,7 +45,10 @@
     "source": "WyoFile",
     "url": "https://wyofile.com/map-shows-iconic-wyoming-landscapes-could-be-developed-under-gop-budget-land-sale-plan/",
     "date": "2025-06-20",
-    "tags": ["sale-risk", "legislation"],
+    "tags": [
+      "sale-risk",
+      "legislation"
+    ],
     "approved": true
   },
   {
@@ -46,7 +58,10 @@
     "source": "Wyoming News",
     "url": "https://www.wyomingnews.com/rawlinstimes/rawlinstimes/national-elk-refuge-will-stake-out-the-future-of-feeding-legal-challenges-all-but-certain/article_cc6f8c68-08b2-11ef-b99b-e7ca1b7ad12a.html",
     "date": "2024-05-01",
-    "tags": ["wildlife-management", "feeding-program"],
+    "tags": [
+      "wildlife-management",
+      "feeding-program"
+    ],
     "approved": true
   },
   {
@@ -56,7 +71,10 @@
     "source": "Wyoming News",
     "url": "https://www.wyomingnews.com/news/local_news/record-warmth-open-slopes-give-wyoming-s-fed-elk-a-reprieve-from-advancing-deadly-disease/article_44f17fc2-a48c-439f-83c0-8f3df41bc9f2.html",
     "date": "2026-03-15",
-    "tags": ["wildlife-management", "disease"],
+    "tags": [
+      "wildlife-management",
+      "disease"
+    ],
     "approved": true
   },
   {
@@ -66,7 +84,10 @@
     "source": "Oil City News",
     "url": "https://oilcity.news/wyoming/2025/04/19/report-wildlife-refuge-system-at-risk-with-no-units-fully-resourced-amid-doge-uncertainty/",
     "date": "2025-04-19",
-    "tags": ["budget-cut", "staffing"],
+    "tags": [
+      "budget-cut",
+      "staffing"
+    ],
     "approved": true
   },
   {
@@ -76,7 +97,10 @@
     "source": "Mountain Journal",
     "url": "https://mountainjournal.org/yellowstone-breaks-visitor-records-amid-historic-budget-cuts/",
     "date": "2025-06-20",
-    "tags": ["budget-cut", "staffing"],
+    "tags": [
+      "budget-cut",
+      "staffing"
+    ],
     "approved": true
   },
   {
@@ -86,7 +110,10 @@
     "source": "Wyoming Public Media",
     "url": "https://www.wyomingpublicmedia.org/natural-resources-energy/2025-04-17/nonprofit-hires-let-go-bridger-teton-workers-for-summer-forest-projects",
     "date": "2025-04-17",
-    "tags": ["budget-cut", "staffing"],
+    "tags": [
+      "budget-cut",
+      "staffing"
+    ],
     "approved": true
   },
   {
@@ -96,7 +123,10 @@
     "source": "KHOL 89.1 FM",
     "url": "https://891khol.org/forest-corps-aids-an-understaffed-bridger-teton/",
     "date": "2025-07-28",
-    "tags": ["budget-cut", "staffing"],
+    "tags": [
+      "budget-cut",
+      "staffing"
+    ],
     "approved": true
   },
   {
@@ -106,7 +136,10 @@
     "source": "WyoFile",
     "url": "https://wyofile.com/a-year-post-doge-wyoming-forest-workers-still-feel-uncertainty-and-chaos/",
     "date": "2026-04-30",
-    "tags": ["budget-cut", "staffing"],
+    "tags": [
+      "budget-cut",
+      "staffing"
+    ],
     "approved": true
   },
   {
@@ -116,7 +149,10 @@
     "source": "WyoFile",
     "url": "https://wyofile.com/energy-dominance-meets-migration-all-wyoming-corridors-overlap-with-proposed-oil-and-gas-leases/",
     "date": "2025-10-24",
-    "tags": ["wildlife-management", "legislation"],
+    "tags": [
+      "wildlife-management",
+      "legislation"
+    ],
     "approved": true
   },
   {
@@ -126,7 +162,90 @@
     "source": "WyoFile",
     "url": "https://wyofile.com/blm-deletes-contested-off-limits-golden-triangle-parcels-from-upcoming-wyoming-oil-and-gas-auction/",
     "date": "2025-12-22",
-    "tags": ["wildlife-management", "legislation"],
+    "tags": [
+      "wildlife-management",
+      "legislation"
+    ],
     "approved": true
+  },
+  {
+    "id": "s-959f602e",
+    "unit_name": "Teton National Forest",
+    "headline": "CWD in Elk Feedgrounds: Is Wyoming Just ‘Kicking the Can Down the Road?’",
+    "source": "Mountain Journal",
+    "url": "https://mountainjournal.org/is-wyoming-just-kicking-the-can-down-the-road-for-elk-feedgrounds-with-chronic-wasting-disease/",
+    "date": "2026-04-23",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-8b8aa979",
+    "unit_name": "Yellowstone National Park",
+    "headline": "Balancing Growth and Gravel in Paradise Valley",
+    "source": "Mountain Journal",
+    "url": "https://mountainjournal.org/balancing-growth-and-gravel-in-paradise-valley/",
+    "date": "2026-04-15",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-070526a7",
+    "unit_name": "Yellowstone National Park",
+    "headline": "Local Lookout: Yellowstone reports first bear attack | Early birds flock to East Gate | Exhibit explores Battle of the Greasy Grass",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/local-lookout-yellowstone-reports-first-bear-attack-early-birds-flock-to-east-gate-exhibit-explores-battle-of-the-greasy-grass/",
+    "date": "2026-05-05",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-ed64a76a",
+    "unit_name": "Yellowstone National Park",
+    "headline": "U.S. Forest Service drops large logging, thinning project near Yellowstone National Park",
+    "source": "Idaho Capital Sun",
+    "url": "https://idahocapitalsun.com/2026/05/06/repub/u-s-forest-service-drops-large-logging-thinning-project-near-yellowstone-national-park/",
+    "date": "2026-05-06",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-56c9b40d",
+    "unit_name": "Yellowstone National Park",
+    "headline": "Bear injures hikers in Yellowstone National Park",
+    "source": "Idaho Capital Sun",
+    "url": "https://idahocapitalsun.com/briefs/bear-injures-hikers-in-yellowstone-national-park/",
+    "date": "2026-05-05",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-dc436941",
+    "unit_name": "Yellowstone National Park",
+    "headline": "Biologists set to begin 2026 Yellowstone grizzly bear captures",
+    "source": "Idaho Capital Sun",
+    "url": "https://idahocapitalsun.com/2026/04/24/repub/biologists-set-to-begin-2026-yellowstone-grizzly-bear-captures/",
+    "date": "2026-04-24",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-c28b2a97",
+    "unit_name": "Grand Staircase-Escalante National Monument",
+    "headline": "Why Grand Staircase-Escalante National Monument relies on a strong management plan",
+    "source": "Utah News Dispatch",
+    "url": "https://utahnewsdispatch.com/2026/05/05/why-grand-staircase-escalante-national-monument-relies-on-a-strong-management-plan/",
+    "date": "2026-05-05",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-83baa040",
+    "unit_name": "Superior National Forest",
+    "headline": "Scores of Forest Service plans could be upended after Boundary Waters mining vote",
+    "source": "Utah News Dispatch",
+    "url": "https://utahnewsdispatch.com/2026/04/18/repub/scores-of-forest-service-plans-could-be-upended-after-boundary-waters-mining-vote/",
+    "date": "2026-04-18",
+    "tags": [],
+    "approved": false
   }
 ]

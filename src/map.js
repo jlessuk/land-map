@@ -9,6 +9,10 @@ let hoverTimer = null;
 
 export function getMap() { return map; }
 
+// Layers that should suppress the "click empty space → close panel" behavior.
+// news.js pushes its layer IDs here after they're created.
+export const interactiveLayers = ["padus-fill"];
+
 // Returns true if the feature is large enough on-screen to be worth hovering.
 function isLargeEnoughToHover(feature) {
   const acres = parseFloat(feature.properties.GIS_Acres);
@@ -496,14 +500,14 @@ export function initMap() {
     });
 
     map.on("click", (e) => {
-      // Only close the panel if clicking genuinely empty space —
-      // i.e. no padus-fill hit AND no at-risk blob hit either.
-      const fillHits = map.queryRenderedFeatures(e.point, { layers: ["padus-fill"] });
-      // RISK_LAYER_ENABLED: layer may not exist, so guard the query
-      const blobHits = RISK_LAYER_ENABLED
-        ? map.queryRenderedFeatures(e.point, { layers: ["padus-risk-blob"] })
-        : [];
-      if (!fillHits.length && !blobHits.length) closeInfoPanel();
+      // Only close the panel if the click hit genuinely empty space —
+      // i.e. no hit on any interactive layer (padus-fill, news pins, clusters, etc.)
+      // interactiveLayers is extended by news.js after it creates its layers.
+      const layersToCheck = RISK_LAYER_ENABLED
+        ? [...interactiveLayers, "padus-risk-blob"]
+        : interactiveLayers;
+      const hits = map.queryRenderedFeatures(e.point, { layers: layersToCheck });
+      if (!hits.length) closeInfoPanel();
     });
 
     map.on("click", "padus-fill", (e) => {
