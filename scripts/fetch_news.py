@@ -22,20 +22,18 @@ ROOT     = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "news-raw.json"
 
 FEEDS = [
-    # Broad Western / public lands coverage
-    {"source": "High Country News",       "url": "https://www.hcn.org/rss/"},
+    # Focused public lands / conservation outlets
+    {"source": "High Country News",       "url": "https://www.hcn.org/feed/"},
     {"source": "Mountain Journal",        "url": "https://mountainjournal.org/feed/"},
-    {"source": "National Parks Traveler", "url": "https://www.nationalparkstraveler.org/feed"},
+    {"source": "National Parks Traveler", "url": "https://nationalparkstraveler.org/feed/"},
+    {"source": "The Revelator",          "url": "https://therevelator.org/feed/"},
+    {"source": "Wildfire Today",         "url": "https://wildfiretoday.com/feed/"},
+    # National environment desks
     {"source": "Grist",                  "url": "https://grist.org/feed/"},
     {"source": "Inside Climate News",    "url": "https://insideclimatenews.org/feed/"},
-    # National outlets with environment desks
-    {"source": "ProPublica",             "url": "https://www.propublica.org/feeds/propublica/main"},
-    {"source": "The Guardian Environment","url": "https://www.theguardian.com/environment/rss"},
     {"source": "The Hill Environment",   "url": "https://thehill.com/policy/energy-environment/feed/"},
-    {"source": "Wildfire Today",         "url": "https://wildfiretoday.com/feed/"},
-    # State / regional
+    # Western state outlets
     {"source": "WyoFile",                "url": "https://wyofile.com/feed/"},
-    {"source": "Wyoming Public Media",   "url": "https://www.wyomingpublicmedia.org/feed/"},
     {"source": "Montana Free Press",     "url": "https://montanafreepress.org/feed/"},
     {"source": "Colorado Sun",           "url": "https://coloradosun.com/feed/"},
     {"source": "Idaho Capital Sun",      "url": "https://idahocapitalsun.com/feed/"},
@@ -43,6 +41,12 @@ FEEDS = [
     {"source": "Arizona Mirror",         "url": "https://azmirror.com/feed/"},
     {"source": "Nevada Current",         "url": "https://nevadacurrent.com/feed/"},
     {"source": "Utah News Dispatch",     "url": "https://utahnewsdispatch.com/feed/"},
+    {"source": "Alaska Beacon",          "url": "https://alaskabeacon.com/feed/"},
+    {"source": "New West",               "url": "https://newwest.net/feed/"},
+    # Conservation advocacy — writes about specific named units
+    {"source": "Earthjustice",           "url": "https://earthjustice.org/news/feed"},
+    {"source": "Western Watersheds",     "url": "https://www.westernwatersheds.org/feed/"},
+    {"source": "PEER",                   "url": "https://peer.org/feed/"},
 ]
 
 _TAG_RE = re.compile(r"<[^>]+>")

@@ -145,6 +145,7 @@ export function initLegend() {
   newsDot.className = "legend-news-dot";
 
   const newsLabel = document.createElement("span");
+  newsLabel.id = "legend-news-label";
   newsLabel.className = "legend-news-label";
   newsLabel.textContent = "In the news";
 

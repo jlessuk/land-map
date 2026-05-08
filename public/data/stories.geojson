@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generated": "2026-05-07T03:29:23Z",
+  "generated": "2026-05-08T00:48:42Z",
   "features": [
     {
       "type": "Feature",
@@ -17,7 +17,8 @@
         "state_nm": "",
         "total_acres": 1660590.0,
         "story_count": 1,
-        "latest_date": "2026-04-23"
+        "latest_date": "2026-04-23",
+        "days_old": 14
       }
     },
     {
@@ -34,8 +35,9 @@
         "agency": "NPS",
         "state_nm": "",
         "total_acres": 2199453.0,
-        "story_count": 5,
-        "latest_date": "2026-05-06"
+        "story_count": 11,
+        "latest_date": "2026-05-06",
+        "days_old": 1
       }
     },
     {
@@ -53,7 +55,8 @@
         "state_nm": "",
         "total_acres": 1882239.0,
         "story_count": 1,
-        "latest_date": "2026-05-05"
+        "latest_date": "2026-05-05",
+        "days_old": 2
       }
     },
     {
@@ -71,7 +74,65 @@
         "state_nm": "",
         "total_acres": 2093604.0,
         "story_count": 1,
-        "latest_date": "2026-04-18"
+        "latest_date": "2026-04-18",
+        "days_old": 19
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -112.8064,
+          36.28363
+        ]
+      },
+      "properties": {
+        "unit_name": "Grand Canyon National Park",
+        "agency": "NPS",
+        "state_nm": "",
+        "total_acres": 1178156.0,
+        "story_count": 2,
+        "latest_date": "2026-05-06",
+        "days_old": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -149.8032,
+          61.89856
+        ]
+      },
+      "properties": {
+        "unit_name": "Anchorage Field Office",
+        "agency": "BLM",
+        "state_nm": "",
+        "total_acres": 23548763.0,
+        "story_count": 1,
+        "latest_date": "2026-04-27",
+        "days_old": 10
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.68558,
+          43.81096
+        ]
+      },
+      "properties": {
+        "unit_name": "Grand Teton National Park",
+        "agency": "NPS",
+        "state_nm": "",
+        "total_acres": 275925.0,
+        "story_count": 1,
+        "latest_date": "2026-05-06",
+        "days_old": 1
       }
     },
     {
@@ -89,7 +150,8 @@
         "state_nm": "",
         "total_acres": 1098788.0,
         "story_count": 1,
-        "latest_date": "2026-04-18"
+        "latest_date": "2026-04-18",
+        "days_old": 19
       }
     }
   ]

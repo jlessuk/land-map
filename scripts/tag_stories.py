@@ -27,6 +27,106 @@ OUT_PATH   = ROOT / "data" / "news-tagged.json"
 FOCUS_AGENCIES = {"BLM", "USFS", "NPS", "FWS"}
 MIN_NAME_LEN   = 12
 
+# Common informal names / abbreviations → canonical PAD-US unit_nm.
+# Checked against case-insensitive substring in article text.
+# Map keys must be lowercase.
+ALIASES = {
+    # National Parks — informal / shortened names
+    "yellowstone":            "Yellowstone National Park",
+    "greater yellowstone":    "Yellowstone National Park",
+    "yellowstone ecosystem":  "Yellowstone National Park",
+    "grand teton":            "Grand Teton National Park",
+    "tetons":                 "Grand Teton National Park",
+    "grand canyon":           "Grand Canyon National Park",
+    "yosemite":               "Yosemite National Park",
+    "glacier national":       "Glacier National Park",
+    "glacier park":           "Glacier National Park",
+    "olympic national":       "Olympic National Park",
+    "olympic park":           "Olympic National Park",
+    "everglades":             "Everglades National Park",
+    "great smoky":            "Great Smoky Mountains National Park",
+    "smoky mountains":        "Great Smoky Mountains National Park",
+    "death valley":           "Death Valley National Park",
+    "joshua tree":            "Joshua Tree National Park",
+    "zion national":          "Zion National Park",
+    "bryce canyon":           "Bryce Canyon National Park",
+    "arches national":        "Arches National Park",
+    "canyonlands":            "Canyonlands National Park",
+    "mesa verde":             "Mesa Verde National Park",
+    "rocky mountain national":"Rocky Mountain National Park",
+    "denali national":        "Denali National Park and Preserve",
+    "katmai":                 "Katmai National Park and Preserve",
+    "wrangell-st. elias":     "Wrangell-St. Elias National Park and Preserve",
+    "wrangell st elias":      "Wrangell-St. Elias National Park and Preserve",
+    "cape cod national":      "Cape Cod National Seashore",
+    # National Monuments
+    "bears ears":             "Bears Ears National Monument",
+    "grand staircase":        "Grand Staircase-Escalante National Monument",
+    "cascade-siskiyou":       "Cascade-Siskiyou National Monument",
+    "cascade siskiyou":       "Cascade-Siskiyou National Monument",
+    "organ mountains":        "Organ Mountains-Desert Peaks National Monument",
+    "monument valley":        "Navajo National Monument",
+    "chimney rock":           "Chimney Rock National Monument",
+    "san gabriel mountains":  "San Gabriel Mountains National Monument",
+    # National Wildlife Refuges
+    "anwr":                   "Arctic National Wildlife Refuge",
+    "arctic refuge":          "Arctic National Wildlife Refuge",
+    "arctic nwr":             "Arctic National Wildlife Refuge",
+    "arctic coastal plain":   "Arctic National Wildlife Refuge",
+    "ruby lake":              "Ruby Lake National Wildlife Refuge",
+    # National Forests
+    "tongass":                "Tongass National Forest",
+    "chugach national":       "Chugach National Forest",
+    "flathead national":      "Flathead National Forest",
+    "shoshone national":      "Shoshone National Forest",
+    "bridger-teton":          "Bridger-Teton National Forest",
+    "bridger teton":          "Bridger-Teton National Forest",
+    "white river national":   "White River National Forest",
+    "medicine bow":           "Medicine Bow-Routt National Forest",
+    "cibola national":        "Cibola National Forest",
+    "santa fe national":      "Santa Fe National Forest",
+    "gila national":          "Gila National Forest",
+    "apache-sitgreaves":      "Apache-Sitgreaves National Forest",
+    "apache sitgreaves":      "Apache-Sitgreaves National Forest",
+    "coconino national":      "Coconino National Forest",
+    "kaibab national":        "Kaibab National Forest",
+    "tonto national":         "Tonto National Forest",
+    "angeles national":       "Angeles National Forest",
+    "los padres":             "Los Padres National Forest",
+    "sequoia national forest":"Sequoia National Forest",
+    "sierra national":        "Sierra National Forest",
+    "stanislaus national":    "Stanislaus National Forest",
+    "plumas national":        "Plumas National Forest",
+    "nez perce":              "Nez Perce-Clearwater National Forest",
+    "bitterroot national":    "Bitterroot National Forest",
+    "lolo national":          "Lolo National Forest",
+    "helena-lewis and clark": "Helena-Lewis and Clark National Forest",
+    "gallatin national":      "Gallatin National Forest",
+    "superior national":      "Superior National Forest",
+    "chippewa national":      "Chippewa National Forest",
+    "national forest in alabama": "Talladega National Forest",
+    # Wilderness / Scenic areas
+    "boundary waters":        "Boundary Waters Canoe Area Wilderness",
+    "bwcaw":                  "Boundary Waters Canoe Area Wilderness",
+    "frank church":           "Frank Church-River of No Return Wilderness",
+    "river of no return":     "Frank Church-River of No Return Wilderness",
+    "bob marshall":           "Bob Marshall Wilderness",
+    "the bob":                "Bob Marshall Wilderness",
+    "enchantments":           "Alpine Lakes Wilderness",
+    "alpine lakes":           "Alpine Lakes Wilderness",
+    # BLM / Field Offices
+    "red rock canyon":        "Red Rock Canyon National Conservation Area",
+    "ruby mountains":         "Ruby Mountains Wilderness",
+    "owyhee canyonlands":     "Owyhee Canyonlands",
+    "san juan islands":       "San Juan Islands National Monument",
+    "gold butte":             "Gold Butte National Monument",
+    "berryessa snow mountain":"Berryessa Snow Mountain National Monument",
+    "rio grande del norte":   "Rio Grande Del Norte National Monument",
+    "national petroleum reserve": "National Petroleum Reserve in Alaska",
+    "npra":                   "National Petroleum Reserve in Alaska",
+    "npra alaska":            "National Petroleum Reserve in Alaska",
+}
+
 
 def normalise(s):
     return re.sub(r"[\s\-–—]+", " ", s.lower()).strip()
@@ -40,6 +140,25 @@ def find_matches(text, federal_units):
     matches = []
     seen = set()
 
+    # ── Alias pre-pass ────────────────────────────────────────────────────────
+    # Check informal / shortened names before the full unit name scan.
+    for alias, canonical in ALIASES.items():
+        if canonical in seen:
+            continue
+        if alias in text_lower:
+            meta = federal_units.get(canonical)
+            if meta:
+                matches.append({
+                    "unit_nm":     canonical,
+                    "agency":      meta["agency"],
+                    "match_type":  "alias",
+                    "bounds":      meta.get("bounds"),
+                    "state_nm":    meta.get("state_nm"),
+                    "total_acres": meta.get("total_acres"),
+                })
+                seen.add(canonical)
+
+    # ── Full unit name scan ───────────────────────────────────────────────────
     for unit_nm, meta in federal_units.items():
         if unit_nm in seen:
             continue

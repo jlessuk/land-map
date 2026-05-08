@@ -143,6 +143,14 @@ function clearHover() {
   map.getCanvas().style.cursor = "";
 }
 
+export function flyToUnit(bounds, options = {}) {
+  if (!map || !bounds || bounds.length < 4) return;
+  map.fitBounds(
+    [[bounds[0], bounds[1]], [bounds[2], bounds[3]]],
+    { padding: 80, maxZoom: 11, ...options }
+  );
+}
+
 export function initMap() {
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tile);

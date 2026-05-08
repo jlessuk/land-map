@@ -72,14 +72,19 @@ export async function initNewsLayer(mapInstance) {
     paint: { "text-color": "#ffffff" },
   });
 
-  // Individual pins (unclustered)
+  // Individual pins (unclustered) — color fades from orange → gold → gray by age
   mapInstance.addLayer({
     id: "news-pin",
     type: "circle",
     source: "news-stories",
     filter: ["!", ["has", "point_count"]],
     paint: {
-      "circle-color": PIN_COLOR,
+      "circle-color": [
+        "step", ["get", "days_old"],
+        "#E8640A",       // 0–6 days: bright orange
+        7,  "#C89030",   // 7–29 days: warm gold
+        30, "#999999"    // 30+ days: muted gray
+      ],
       "circle-radius": 9,
       "circle-opacity": 0.92,
       "circle-stroke-width": 2.5,

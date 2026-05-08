@@ -11,6 +11,28 @@
   <div id="map-mode-banner" style="display:none"></div>
   <div id="tooltip"></div>
 
+  <!-- ── Search ─────────────────────────────────────────────────────────── -->
+  <div id="search-container">
+    <input id="search-input" type="text" placeholder="&#x1F50D;  Search land units…" autocomplete="off" spellcheck="false" />
+    <div id="search-results"></div>
+  </div>
+
+  <!-- ── News Panel ─────────────────────────────────────────────────────── -->
+  <button id="news-panel-reopen" aria-label="Open news panel">
+    &#x1F4F0; In the News
+  </button>
+
+  <div id="news-panel" role="complementary" aria-label="In the news">
+    <div id="news-panel-header">
+      <div>
+        <div id="news-panel-title">In the News</div>
+        <div id="news-panel-count"></div>
+      </div>
+      <button id="news-panel-close" aria-label="Close panel">&#x2715;</button>
+    </div>
+    <div id="news-panel-list"></div>
+  </div>
+
   <!-- ── At-Risk List Panel ─────────────────────────────────────────────── -->
   <button id="risk-list-toggle" aria-label="Show at-risk units">
     <span class="risk-toggle-warn" aria-hidden="true">⚠</span><span id="risk-list-toggle-label">At-Risk Units</span>
