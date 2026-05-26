@@ -5,6 +5,12 @@ on:
     - cron: "0 6 * * *"   # 6 AM UTC daily
   workflow_dispatch:        # allow manual runs from the GitHub UI
 
+# Prevents two runs from overlapping (e.g. manual dispatch during scheduled run).
+# cancel-in-progress: false queues the second run rather than killing the first.
+concurrency:
+  group: news-pipeline
+  cancel-in-progress: false
+
 jobs:
   update-news:
     runs-on: ubuntu-latest
