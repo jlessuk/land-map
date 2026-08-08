@@ -68,6 +68,7 @@ desktop.ini
 .idea/
 .vscode/
 .claude/
+CLAUDE.md
 *.suo
 *.user
 
