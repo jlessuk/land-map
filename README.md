@@ -20,18 +20,21 @@ Three questions drive the product:
 
 ## MVP definition
 
-The MVP is a working news layer: readers visit the map, see pins on the land that's in the news, click a pin, read the story, and find out who manages that land and who represents them. Everything else — legislative tracking, use-type overlays, GitHub Actions automation — is secondary to shipping that.
+The MVP is a working news layer: readers visit the map, see pins on the land that's in the news, click a pin, read the story, and find out who manages that land and who represents them. Everything else is secondary to making that work well.
 
-**Priority order:**
-1. **News pipeline** — fetch articles → match to land units → show pins on map ← build this next
-2. **Legislative pipeline** — already partially built; deprioritized until news MVP ships. Reading bill text to extract land names is genuinely hard; news articles use plain language and are easier to match accurately.
-3. **Land use data** — what is each parcel used for? Possible sources: BLM RMP documents, USFS forest plans, Recreation.gov activity data. Deferred until news and legislative pipelines are stable.
+**Current focus: news pipeline only.** All active work goes toward source coverage, match rate, and UI for the news layer.
+
+**Legislative pipeline — frozen.** Fully built and working, but hidden behind `RISK_LAYER_ENABLED = false`. It turned out to be more complex than it was worth — reading raw bill text to extract land names produces noisy matches for comparatively little value next to plain-language news coverage. No further work is planned; it's parked, not deleted. See [How the legislative pipeline works](#how-the-legislative-pipeline-works) below for what exists if it's ever revisited.
+
+**Land use data** — not started, deferred indefinitely.
+
+**`endangered-only` branch** — experimental fork of the base map. Instead of drawing all 652,827 PAD-US units, `buildVisibilityFilter()` in `src/map.js` restricts `padus-fill`/`padus-outline` to units present in `state.storiesByUnit` (i.e. units with at least one matched news story). Everything else about the news pipeline is unchanged. Not merged into `master`.
 
 ---
 
 ## What's on the map now
 
-**Base layer** — 652,827 land units from PAD-US (USGS), colored by managing agency (BLM, USFS, NPS, FWS, Tribal, etc.). Served as PMTiles from Cloudflare R2.
+**Base layer** — PAD-US (USGS) land units, colored by managing agency (BLM, USFS, NPS, FWS, Tribal, etc.). Served as PMTiles from Cloudflare R2. On this branch (`endangered-only`), only units with a matched news story are drawn — see note above; `master` draws all 652,827 units.
 
 **At-risk layer** — Units with manually confirmed legislative threats, outlined by severity. The legislative pipeline is partially built but not automated; these were entered by hand.
 
@@ -83,7 +86,7 @@ scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
   tag_stories.py            Match article text to PAD-US unit names → news-tagged.json
   generate_stories.py       Merge auto + hand-curated → stories.json / stories.geojson
 
-  — Legislative pipeline (deprioritized; hidden behind feature flag) —
+  — Legislative pipeline (frozen; hidden behind feature flag) —
   fetch_bills.py            Pull recent bills from Congress.gov API
   match_bills.py            Match bill text against PAD-US unit names
   classify_risk.py          Assign risk level 1–5 from bill status
@@ -174,7 +177,9 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.jso
 
 ---
 
-## Running the legislative pipeline
+## Running the legislative pipeline (frozen — reference only)
+
+Not part of active workflow. Documented for reference only.
 
 ```
 run_all.bat
@@ -230,7 +235,10 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmt
 
 ---
 
-## How the legislative pipeline works
+## How the legislative pipeline works (frozen — reference only)
+
+**This pipeline is frozen.** It works, it's not being actively developed, and it's hidden behind the `RISK_LAYER_ENABLED` flag. Kept here as reference in case it's revisited later, not as a guide for ongoing work.
+
 
 ```
 Congress.gov API
@@ -274,13 +282,15 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] GitHub Actions daily cron (`news-pipeline.yml`) — downloads index from R2, refreshes stories, commits + pushes
 - [x] Info panel: agency badge, story cards with headline/source/date/tags
 
-### Next
+### Next (news pipeline only)
 - [ ] Upload `unit-name-index.json` to R2 to activate GitHub Actions automation
 - [ ] Expand RSS source list and tune matcher to increase hit rate (currently ~1.4% of articles match a named unit)
-- [ ] Re-enable legislative risk layer (`RISK_LAYER_ENABLED = true`) once news layer is proven stable
 - [ ] Mobile layout
-- [ ] Land use data — what is each parcel used for? (BLM RMP documents, USFS forest plans, Recreation.gov)
 - [ ] Embed code
+
+### Frozen — not scheduled
+- Legislative risk layer (`RISK_LAYER_ENABLED = true`) — fully built, deliberately parked. See [MVP definition](#mvp-definition).
+- Land use data — what is each parcel used for? (BLM RMP documents, USFS forest plans, Recreation.gov). Not started.
 
 ---
 

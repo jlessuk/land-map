@@ -30,9 +30,12 @@ const BAD_GEOMETRY_UNITS = [
   "Aleutian Islands Wilderness Area",             // AK — lon_span ~358°
 ];
 
+// endangered-only branch: only draw units that have at least one matched news story.
+// See CLAUDE.md — this is a fork of the full-map view, not a toggle.
 export function buildVisibilityFilter() {
   const filters = [
-    ["!", ["in", ["get", "Unit_Nm"], ["literal", BAD_GEOMETRY_UNITS]]]
+    ["!", ["in", ["get", "Unit_Nm"], ["literal", BAD_GEOMETRY_UNITS]]],
+    ["in", ["get", "Unit_Nm"], ["literal", Object.keys(state.storiesByUnit)]]
   ];
   if (hidden.size > 0) {
     const allowedNames = [];
@@ -95,8 +98,11 @@ function updateModeBanner() {
     banner.className = "map-mode-banner mode-partial";
     banner.style.display = "block";
   } else {
-    // All visible — no need to clutter with a banner
-    banner.style.display = "none";
+    // endangered-only branch: always showing a filtered subset, so the banner stays up
+    // even when no agencies are hidden and the (frozen) risk layer isn't active.
+    banner.textContent = "Showing only land units with news coverage";
+    banner.className = "map-mode-banner mode-risk";
+    banner.style.display = "block";
   }
 }
 
@@ -151,6 +157,36 @@ export function flyToUnit(bounds, options = {}) {
   );
 }
 
+// Liberty style layer IDs that color land by class (forest, park, wetland,
+// residential, etc). We show land status through our own PAD-US layer, so
+// the basemap underneath should be a flat beige with no competing land
+// coloring. The natural_earth shaded-relief raster is left in place — it's
+// terrain shading, not land classification.
+const BASEMAP_LAND_COLOR_LAYERS = [
+  "park",
+  "park_outline",
+  "landuse_residential",
+  "landcover_wood",
+  "landcover_grass",
+  "landcover_ice",
+  "landcover_wetland",
+  "landuse_pitch",
+  "landuse_track",
+  "landuse_cemetery",
+  "landuse_hospital",
+  "landuse_school",
+  "landcover_sand"
+];
+
+function stripBasemapLandColor(map) {
+  for (const id of BASEMAP_LAND_COLOR_LAYERS) {
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
+  if (map.getLayer("background")) {
+    map.setPaintProperty("background", "background-color", "#f2e9d8");
+  }
+}
+
 export function initMap() {
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tile);
@@ -181,6 +217,8 @@ export function initMap() {
   map.on("idle",        () => { loadingEl.classList.remove("visible"); });
 
   map.on("load", () => {
+    stripBasemapLandColor(map);
+
     map.addSource("padus", {
       type: "vector",
       url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-national.pmtiles"
