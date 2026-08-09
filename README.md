@@ -12,6 +12,8 @@ Three questions drive the product:
 
 1. **What's happening to this land?** News articles, in plain language, tell the story better than raw legislation. A story saying "BLM proposes selling 500,000 acres of Utah rangeland" is more useful to most people than reading the bill text. The core of the MVP is surfacing that coverage, matched to the specific polygons on the map.
 
+   **This is deliberately not a big-data engine.** Discovery (searching GDELT + Google News for candidate articles) is automated, but everything after that — reading the article, matching it to a unit, writing the summary — is a manual, human step. Paywalls and bot-detection make full automation unreliable anyway (see [How the news pipeline works](#how-the-news-pipeline-works)); the app's value is in a clear, well-curated presentation of what's actually worth showing, not in processing volume.
+
 2. **How threatened is it, and by whom?** Where we can, we connect stories and actions to specific bills, agencies, and legislators — so users have a direct line to accountability, not just awareness.
 
 3. **What is this land actually used for?** Drilling, grazing, recreation, timber, conservation? This context makes threats legible. A mining proposal means something different on a wilderness study area than on an active oil field. This is a future dimension — data exists but requires work to surface cleanly.
@@ -22,9 +24,9 @@ Three questions drive the product:
 
 The MVP is a working news layer: readers visit the map, see pins on the land that's in the news, click a pin, read the story, and find out who manages that land and who represents them. Everything else is secondary to making that work well.
 
-**Current focus: news pipeline only.** All active work goes toward source coverage, match rate, and UI for the news layer.
+**Current focus: news pipeline only.** All active work goes toward the discovery queries and the review UI.
 
-**Data architecture:** story data lives in Cloudflare D1, not in this repo. GitHub holds code only — the news pipeline fetches and tags articles, then publishes candidates to D1 as `status='pending'` via the `land-map-upload` Worker. Nothing reaches the live map until approved (approval UI: planned, not yet built). This replaced an earlier design where the pipeline committed generated JSON straight to git and triggered a full Pages rebuild per story — see [How the news pipeline works](#how-the-news-pipeline-works).
+**Data architecture:** story data lives in Cloudflare D1, not in this repo. GitHub holds code only — the pipeline searches for candidate articles and publishes them to D1 as `status='pending'` via the `land-map-upload` Worker. Nothing reaches the live map until a human approves it at `/review.html`. This replaced an earlier design where the pipeline committed generated JSON straight to git and triggered a full Pages rebuild per story — see [How the news pipeline works](#how-the-news-pipeline-works).
 
 **Legislative pipeline — frozen.** Fully built and working, but hidden behind `RISK_LAYER_ENABLED = false`. It turned out to be more complex than it was worth — reading raw bill text to extract land names produces noisy matches for comparatively little value next to plain-language news coverage. No further work is planned; it's parked, not deleted. See [How the legislative pipeline works](#how-the-legislative-pipeline-works) below for what exists if it's ever revisited.
 
@@ -80,12 +82,15 @@ src/                        Frontend (Vite + Vanilla JS)
   state.js                  Shared app state + RISK_LAYER_ENABLED feature flag
   congress.js               Bill URL builder, threat type labels/colors
   style.css
+  review.js                 Approval queue page — separate entry point, no maplibre-gl
+  review.css
+
+review.html                 Second Vite entry point — the review UI (see vite.config.js)
 
 scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
 
   — News pipeline —
-  fetch_news.py             Fetch RSS feeds from 21 conservation/land outlets → news-raw.json
-  tag_stories.py            Match article text to PAD-US unit names → news-tagged.json
+  fetch_news.py             Search GDELT + Google News RSS for threat-keyword queries → news-raw.json
   generate_stories.py       Publish candidates to D1 (status=pending) + rebuild search-index.json
 
   — Legislative pipeline (frozen; hidden behind feature flag) —
@@ -102,7 +107,7 @@ scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
   build_name_index.py       One-time: build unit-name → agency/bbox lookup index
 
 .github/workflows/
-  news-pipeline.yml         Daily cron: fetch → tag → publish to D1 → commit search index if changed
+  news-pipeline.yml         Daily cron: search → publish to D1 → commit search index if changed
 
 upload-worker/              Cloudflare Worker — R2 uploads + D1 story API (see below)
   index.js
@@ -111,7 +116,8 @@ upload-worker/              Cloudflare Worker — R2 uploads + D1 story API (see
 
 public/data/                Static files served to the browser
   at-risk.geojson           At-risk unit boundaries + risk metadata (legislative pipeline, frozen)
-  search-index.json         Compact unit list for the browser search bar  ← pipeline output
+  search-index.json         Compact unit list (name/agency/bounds/state/acres) — powers both
+                             the map's search bar and the review UI's unit picker  ← pipeline output
   units-wy.json             Unit descriptions (Wyoming only, for info panel)
 
   News story data (headline, source, unit match, approval status) lives in
@@ -120,13 +126,12 @@ public/data/                Static files served to the browser
 data/                       Local pipeline staging — gitignored, never commit
   pad-us-national.geojson   Full national PAD-US (652k features, ~3GB)
   unit-name-index.json      Unit name → agency/bbox lookup (also on R2 for CI)
-  news-raw.json             Raw RSS fetch output
-  news-tagged.json          Articles with matched PAD-US units
+  news-raw.json             Candidate articles from GDELT + Google News (title/url/source/date only)
   bills-raw.json            Raw Congress.gov fetch output
   pending-review.json       Matched bills awaiting review
   reviewed-matches.json     Accepted matches — source of truth for the at-risk layer
 
-run_news.bat                Runs the full news pipeline locally (steps 1–3)
+run_news.bat                Runs the full news pipeline locally (steps 1–2)
 run_all.bat                 Runs the full legislative pipeline locally (steps 1–5)
 ```
 
@@ -138,7 +143,7 @@ run_all.bat                 Runs the full legislative pipeline locally (steps 1�
 ```
 npm run dev
 ```
-Opens at http://localhost:5173. Tiles load from Cloudflare R2 — no local PMTiles file needed.
+Opens at http://localhost:5173. Tiles load from Cloudflare R2 — no local PMTiles file needed. The review queue is at http://localhost:5173/review.html — enter `UPLOAD_SECRET` (from `.env`) as the access key.
 
 **Python venv** (one-time setup):
 ```
@@ -162,12 +167,11 @@ run_news.bat
 
 Or step by step:
 ```bat
-scripts\venv\Scripts\python.exe scripts\fetch_news.py --days 90
-scripts\venv\Scripts\python.exe scripts\tag_stories.py
+scripts\venv\Scripts\python.exe scripts\fetch_news.py --days 3
 scripts\venv\Scripts\python.exe scripts\generate_stories.py
 ```
 
-`generate_stories.py` publishes newly-matched articles straight to D1 as `status='pending'` (via the Worker's `/ingest` endpoint — needs `UPLOAD_SECRET` in `.env`) and rewrites `public/data/search-index.json` locally. New stories don't appear on the live map until approved. If `search-index.json` changed, commit and push it — that's the only file this pipeline still writes to git.
+`generate_stories.py` publishes candidates straight to D1 as `status='pending'` (via the Worker's `/ingest` endpoint — needs `UPLOAD_SECRET` in `.env`) and rewrites `public/data/search-index.json` locally. New candidates don't appear on the live map until reviewed. If `search-index.json` changed, commit and push it — that's the only file this pipeline still writes to git.
 
 **GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC, then calls the same `/ingest` endpoint. Two one-time setup steps before it can succeed:
 ```
@@ -175,7 +179,7 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.jso
 ```
 and add `UPLOAD_SECRET` as a GitHub Actions repository secret (Settings → Secrets and variables → Actions).
 
-**Approving stories:** until the approval UI exists, review the `/pending` queue and call `/approve/<id>` or `/reject/<id>` directly (Bearer auth, same `UPLOAD_SECRET`). See [How the news pipeline works](#how-the-news-pipeline-works) for the full endpoint list.
+**Reviewing candidates:** open `/review.html` (locally or on the live site), enter the access key (`UPLOAD_SECRET`), and for each candidate either click through to read it and fill in the unit + summary + tags to approve, or reject it. See [How the news pipeline works](#how-the-news-pipeline-works) for the full endpoint list if you need to call the API directly.
 
 ---
 
@@ -239,25 +243,32 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmt
 
 ## How the news pipeline works
 
+Discovery is automated; everything that turns a candidate into a real story is manual. There is no automated text-matching step — GDELT and Google News RSS only return title/url/date/source, not article bodies, and even if they did, a meaningful share of results are paywalled or bot-blocked from being scraped (see the design notes below). Rather than fight that, a human reads each candidate and decides what it's about.
+
 ```
-21 RSS feeds
+QUERY_TERMS (13 threat-keyword queries, e.g. "public land sale", "resource management plan")
       │
       ▼
-fetch_news.py          Dedupes by URL, filters to --days N, strips HTML.
+fetch_news.py          Runs each query against GDELT DOC 2.0 (primary — full-text
+      │                 search, huge source pool, 5s rate limit) and Google News
+      │                 RSS (secondary — catches very recent items). Title/url/
+      │                 source/date only, deduped by URL.
       │                 Output: data/news-raw.json
-      ▼
-tag_stories.py          Matches article text against unit-name-index.json
-      │                 (alias table, then exact, then fuzzy). BLM/USFS/NPS/FWS only.
-      │                 Output: data/news-tagged.json
       ▼
 generate_stories.py     POSTs candidates to the Worker's /ingest endpoint and
       │                 rebuilds public/data/search-index.json locally.
       ▼
 Worker /ingest           INSERT ... ON CONFLICT(url) DO NOTHING into D1.
-      │                 New rows land as status='pending'.
+      │                 New rows land as status='pending', unit_name/summary NULL.
       ▼
 D1 `stories` table       Source of truth. status: pending | approved | rejected.
       │
+      ▼
+review.html               You read the linked article yourself (as a normal
+      │                 reader — sidesteps paywalls entirely), then pick the
+      │                 unit, write a summary, optionally tag it, and approve.
+      │                 Worker /approve/<id> fills in unit_name/agency/bounds/
+      │                 summary/tags and flips status → approved.
       ▼
 Worker /stories           GET, public, no auth. Returns status='approved' rows.
       │                 Frontend fetches this at runtime — see src/data.js.
@@ -270,10 +281,10 @@ Map pins                 news.js derives GeoJSON client-side from the fetched
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `POST /ingest` | Bearer | Insert candidate stories as `pending` (called by the pipeline) |
+| `POST /ingest` | Bearer | Insert candidates as `pending` — url/headline/source/date/query only (called by the pipeline) |
 | `GET /stories` | none | Approved stories — what the map renders |
-| `GET /pending` | Bearer | Review queue |
-| `POST /approve/<id>` | Bearer | Mark a story approved |
+| `GET /pending` | Bearer | Review queue — powers `/review.html` |
+| `POST /approve/<id>` | Bearer | Body: `{unit_name, agency, state_nm, total_acres, bounds, summary, tags}` — fills in the story and marks it approved |
 | `POST /reject/<id>` | Bearer | Mark a story rejected (stays rejected — re-ingesting the same URL is a no-op) |
 
 Schema: `upload-worker/schema.sql`. Apply/update with:
@@ -281,7 +292,9 @@ Schema: `upload-worker/schema.sql`. Apply/update with:
 npx wrangler d1 execute land-map-stories --file=upload-worker/schema.sql --remote
 ```
 
-**Why fetch/tag stays Python on GitHub Actions instead of running in the Worker:** `tag_stories.py` loads a 59MB unit-name index into memory and does substring/fuzzy matching across ~9,824 unit names per article. That's real, sustained CPU and memory use — well past Workers' 128MB memory ceiling and CPU-time budget (10ms free / 30s paid), and `feedparser`'s RSS-parsing maturity has no equivalent Workers-native library worth trusting. GitHub Actions gives a full Linux VM for free with no porting effort; only the *output* step (an HTTP POST) needed to move to Cloudflare.
+**Why discovery is Python on GitHub Actions instead of a Worker:** GDELT enforces a hard rate limit (one request per 5 seconds) that's easy to trip from shared/cloud IPs, and needs simple retry/backoff handling that's more natural outside a request-scoped Worker invocation. GitHub Actions gives a full Linux VM for free with no porting effort; only the *output* step (an HTTP POST to `/ingest`) needed to move to Cloudflare.
+
+**Why there's no full-text scraping.** We looked at fetching each candidate's article page directly (via something like `trafilatura`) to get real body text for matching and display. Three problems made that not worth it: paywalls (some outlets, e.g. High Country News, simply won't serve full text to anyone without a subscription — no scraper fixes that), bot detection (larger sites block traffic from known cloud/CI IP ranges, which is exactly what GitHub Actions runners are), and JS-rendered content (some sites need a full headless browser to see any article text at all, which is heavier infrastructure than this project wants to run). A human clicking the link in their own browser has none of these problems, so that's the design: automate finding candidates, not reading them.
 
 ---
 
@@ -327,16 +340,16 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] At-risk border layer (5-level risk spectrum, morphological closing for BLM checkerboard geometry)
 - [x] Congress.gov legislative pipeline: fetch → match → classify → auto-accept → generate
 - [x] 12 at-risk units tracked (6 enacted / 1 elevated / 5 watch) — hidden behind `RISK_LAYER_ENABLED` flag pending news MVP
-- [x] **News pipeline** (2026-05-06): `fetch_news.py` (21 RSS sources) → `tag_stories.py` (9,824 federal units) → `generate_stories.py`
 - [x] **News pin layer**: clustered orange circles on the map, click pin → info panel with story cards
 - [x] Info panel: agency badge, story cards with headline/source/date/tags
-- [x] **D1 data architecture** (2026-08-09): story data moved out of git into Cloudflare D1, served live via the Worker's `/stories` endpoint. GitHub Actions no longer commits generated data — only `search-index.json`. Fixes the daily cron silently failing for 3 months (it depended on an R2 file that was never uploaded) and sets up the approval queue below.
+- [x] **D1 data architecture** (2026-08-09): story data moved out of git into Cloudflare D1, served live via the Worker's `/stories` endpoint. GitHub Actions no longer commits generated data — only `search-index.json`. Fixes the daily cron silently failing for 3 months (it depended on an R2 file that was never uploaded).
+- [x] **Query-based discovery + manual curation** (2026-08-09): replaced the fixed 21-RSS-feed list with keyword search across GDELT + Google News RSS. Dropped automated unit-matching entirely — no source gave reliable full article text to match against, and scraping it ourselves hits paywalls/bot-detection for a meaningful share of outlets. Unit selection, summary, and tags are now a human step.
+- [x] **Review UI** (`/review.html`): token-gated queue — read each candidate, pick the unit, write a summary, approve or reject.
 
 ### Next (news pipeline only)
 - [ ] Create the D1 database and deploy the updated Worker (one-time — see setup note below)
 - [ ] Upload `unit-name-index.json` to R2 and add `UPLOAD_SECRET` as a GitHub Actions secret, to unblock the daily cron
-- [ ] **Approval UI** — a token-gated page listing `/pending` stories with Approve/Reject, so keyword-matched candidates go live only after manual review instead of automatically
-- [ ] Expand RSS source list and tune matcher to increase hit rate (currently ~1.4% of articles match a named unit)
+- [ ] Run the new pipeline for real and tune the query-term list based on what actually turns up
 - [ ] Mobile layout
 - [ ] Embed code
 

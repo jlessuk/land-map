@@ -36,11 +36,8 @@ jobs:
           curl -fL -o data/unit-name-index.json \
             https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/unit-name-index.json
 
-      - name: Fetch news articles
-        run: python scripts/fetch_news.py --days 90
-
-      - name: Tag stories to land units
-        run: python scripts/tag_stories.py
+      - name: Search GDELT + Google News for candidate articles
+        run: python scripts/fetch_news.py --days 3
 
       - name: Publish candidates to D1 + rebuild search index
         # New stories land as status='pending' in D1 — nothing reaches the

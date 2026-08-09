@@ -1,0 +1,232 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f4f4f2;
+  color: #1a1a1a;
+}
+
+/* ── Auth gate ────────────────────────────────────────────────────────── */
+
+#auth-gate {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#auth-box {
+  background: #fff;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  padding: 32px;
+  width: 280px;
+  text-align: center;
+}
+
+#auth-box h1 {
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+
+#auth-input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+#auth-submit {
+  width: 100%;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #2a6496;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#auth-submit:hover {
+  background: #1e4c73;
+}
+
+#auth-error {
+  color: #b33;
+  font-size: 11px;
+  margin-top: 8px;
+  min-height: 14px;
+}
+
+/* ── Review app ───────────────────────────────────────────────────────── */
+
+#review-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e2e2;
+  background: #fff;
+}
+
+#review-header h1 {
+  font-size: 18px;
+}
+
+#review-count {
+  font-size: 12px;
+  color: #888;
+}
+
+#review-list {
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+#review-empty {
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+  padding: 40px 0;
+}
+
+.review-card {
+  background: #fff;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.review-headline {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+  text-decoration: none;
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+
+.review-headline:hover {
+  color: #2a6496;
+  text-decoration: underline;
+}
+
+.review-meta {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 12px;
+}
+
+.review-field {
+  margin-bottom: 10px;
+  position: relative;
+}
+
+.review-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.review-field input[type="text"],
+.review-field textarea {
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: inherit;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.review-unit-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  z-index: 2;
+}
+
+.review-unit-result {
+  padding: 6px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.review-unit-result:hover {
+  background: #f0f4f8;
+}
+
+.review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.review-tag-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #555;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.review-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.review-btn {
+  flex: 1;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.review-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.review-btn-approve {
+  background: #2d5a27;
+  color: #fff;
+}
+
+.review-btn-approve:not(:disabled):hover {
+  background: #234620;
+}
+
+.review-btn-reject {
+  background: #f4f4f2;
+  color: #b33;
+  border: 1px solid #e2c2c2;
+}
+
+.review-btn-reject:not(:disabled):hover {
+  background: #fde8e8;
+}

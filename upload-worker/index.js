@@ -8,12 +8,15 @@
  *      DELETE /abort?key=<key>&uploadId=<id>                      → { ok: true }
  *
  * 2. News story data + approval queue (D1-backed, replaces committing
- *    generated JSON to git):
- *      POST /ingest              body = story[]   → { inserted, skipped }
- *      GET  /stories                               → approved story[]  (public)
- *      GET  /pending                                → pending story[]
- *      POST /approve/<id>                           → { ok: true }
- *      POST /reject/<id>                            → { ok: true }
+ *    generated JSON to git). Candidates arrive from discovery with no unit
+ *    match — a human supplies unit/summary/tags when approving:
+ *      POST /ingest              body = candidate[]                → { inserted, skipped }
+ *      GET  /stories                                                 → approved story[]  (public)
+ *      GET  /pending                                                 → pending story[]
+ *      POST /approve/<id>        body = { unit_name, agency,
+ *                                  state_nm, total_acres, bounds,
+ *                                  summary, tags }                   → { ok: true }
+ *      POST /reject/<id>                                             → { ok: true }
  *
  * All routes except GET /stories require:
  *   Authorization: Bearer <UPLOAD_SECRET>
@@ -35,10 +38,8 @@ function validateKey(key) {
   return null; // valid
 }
 
-const STORY_COLUMNS = [
-  "url", "unit_name", "agency", "state_nm", "total_acres",
-  "bounds", "headline", "source", "date", "summary", "match_type",
-];
+const INGEST_COLUMNS  = ["url", "headline", "source", "date", "query"];
+const APPROVE_COLUMNS = ["unit_name", "agency", "state_nm", "total_acres", "bounds", "summary", "tags"];
 
 const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
 
@@ -62,16 +63,16 @@ export default {
 
     // ── News story data + approval queue (D1) ───────────────────────────────
     if (path === "/ingest" && request.method === "POST") {
-      const stories = await request.json();
+      const candidates = await request.json();
       const stmt = env.DB.prepare(
-        `INSERT INTO stories (${STORY_COLUMNS.join(", ")})
-         VALUES (${STORY_COLUMNS.map(() => "?").join(", ")})
+        `INSERT INTO stories (${INGEST_COLUMNS.join(", ")})
+         VALUES (${INGEST_COLUMNS.map(() => "?").join(", ")})
          ON CONFLICT(url) DO NOTHING`
       );
-      const batch = stories.map((s) => stmt.bind(...STORY_COLUMNS.map((c) => s[c] ?? null)));
+      const batch = candidates.map((c) => stmt.bind(...INGEST_COLUMNS.map((col) => c[col] ?? null)));
       const results = await env.DB.batch(batch);
       const inserted = results.filter((r) => r.meta.changes > 0).length;
-      return json({ inserted, skipped: stories.length - inserted });
+      return json({ inserted, skipped: candidates.length - inserted });
     }
 
     if (path === "/stories" && request.method === "GET") {
@@ -88,13 +89,24 @@ export default {
       return json(results);
     }
 
-    const reviewMatch = path.match(/^\/(approve|reject)\/(\d+)$/);
-    if (reviewMatch && request.method === "POST") {
-      const [, action, id] = reviewMatch;
-      const status = action === "approve" ? "approved" : "rejected";
+    if (path.match(/^\/reject\/\d+$/) && request.method === "POST") {
+      const id = path.split("/")[2];
       await env.DB.prepare(
-        "UPDATE stories SET status = ?, reviewed_at = datetime('now') WHERE id = ?"
-      ).bind(status, id).run();
+        "UPDATE stories SET status = 'rejected', reviewed_at = datetime('now') WHERE id = ?"
+      ).bind(id).run();
+      return json({ ok: true });
+    }
+
+    if (path.match(/^\/approve\/\d+$/) && request.method === "POST") {
+      const id = path.split("/")[2];
+      const content = await request.json();
+      const setClause = APPROVE_COLUMNS.map((c) => `${c} = ?`).join(", ");
+      const values = APPROVE_COLUMNS.map((c) =>
+        c === "tags" ? JSON.stringify(content.tags || []) : (content[c] ?? null)
+      );
+      await env.DB.prepare(
+        `UPDATE stories SET ${setClause}, status = 'approved', reviewed_at = datetime('now') WHERE id = ?`
+      ).bind(...values, id).run();
       return json({ ok: true });
     }
 

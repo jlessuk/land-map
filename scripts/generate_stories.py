@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
 generate_stories.py
-Publishes newly-tagged articles to the Cloudflare D1 story queue via the
+Publishes newly-discovered articles to the Cloudflare D1 story queue via the
 land-map-upload Worker's /ingest endpoint, and regenerates the unit search
 index for the browser search bar.
 
-New stories land with status='pending' — nothing reaches the live map until
-approved (see the approval UI). Dedup by URL happens in D1: re-ingesting an
-already-seen URL is a no-op regardless of its current status, so a rejected
-story stays rejected if the same article gets tagged again later.
+Candidates land with status='pending' and no unit/summary — matching them to
+a land unit and writing a summary is a manual step in the review UI, done by
+someone who's actually read the article. Dedup by URL happens in D1:
+re-ingesting an already-seen URL is a no-op regardless of its current status,
+so a rejected story stays rejected if the same article turns up again.
 
 Usage:
     scripts/venv/Scripts/python.exe scripts/generate_stories.py
@@ -21,10 +22,10 @@ from pathlib import Path
 
 import requests
 
-ROOT        = Path(__file__).resolve().parent.parent
-TAGGED_PATH = ROOT / "data" / "news-tagged.json"
-INDEX_PATH  = ROOT / "data" / "unit-name-index.json"
-OUT_SEARCH  = ROOT / "public" / "data" / "search-index.json"
+ROOT       = Path(__file__).resolve().parent.parent
+RAW_PATH   = ROOT / "data" / "news-raw.json"
+INDEX_PATH = ROOT / "data" / "unit-name-index.json"
+OUT_SEARCH = ROOT / "public" / "data" / "search-index.json"
 
 WORKER_URL = "https://land-map-upload.jonahdaxlessuk.workers.dev"
 
@@ -46,28 +47,17 @@ def get_secret():
     sys.exit(1)
 
 
-def build_candidates(tagged):
-    """One row per article, using its primary (first) matched unit."""
-    candidates = []
-    for article in tagged:
-        matched = [m for m in article.get("matched_units", []) if m.get("agency") in FOCUS_AGENCIES]
-        if not matched:
-            continue
-        primary = matched[0]
-        candidates.append({
-            "url":         article["url"],
-            "unit_name":   primary["unit_nm"],
-            "agency":      primary["agency"],
-            "state_nm":    primary.get("state_nm"),
-            "total_acres": primary.get("total_acres"),
-            "bounds":      json.dumps(primary["bounds"]) if primary.get("bounds") else None,
-            "headline":    article["title"],
-            "source":      article["source"],
-            "date":        article.get("published") or "",
-            "summary":     article.get("summary") or "",
-            "match_type":  primary.get("match_type"),
-        })
-    return candidates
+def build_candidates(articles):
+    return [
+        {
+            "url":      a["url"],
+            "headline": a["title"],
+            "source":   a["source"],
+            "date":     a.get("published") or "",
+            "query":    a.get("query"),
+        }
+        for a in articles
+    ]
 
 
 def publish_candidates(candidates):
@@ -95,20 +85,26 @@ def build_search_index(unit_index):
         bounds = meta.get("bounds")
         if not bounds or len(bounds) < 4:
             continue
-        entries.append({"n": name, "a": meta["agency"], "b": [round(x, 4) for x in bounds]})
+        entries.append({
+            "n": name,
+            "a": meta["agency"],
+            "b": [round(x, 4) for x in bounds],
+            "s": meta.get("state_nm"),
+            "t": meta.get("total_acres"),
+        })
     entries.sort(key=lambda x: x["n"])
     return entries
 
 
 def main():
-    tagged = []
-    if TAGGED_PATH.exists():
-        tagged = json.loads(TAGGED_PATH.read_text(encoding="utf-8"))
-        print(f"Loaded {len(tagged)} tagged articles")
+    articles = []
+    if RAW_PATH.exists():
+        articles = json.loads(RAW_PATH.read_text(encoding="utf-8"))
+        print(f"Loaded {len(articles)} candidate articles")
     else:
-        print("No news-tagged.json — nothing to publish.")
+        print("No news-raw.json — nothing to publish.")
 
-    candidates = build_candidates(tagged)
+    candidates = build_candidates(articles)
     print(f"{len(candidates)} candidate stories to ingest")
     if candidates:
         publish_candidates(candidates)
