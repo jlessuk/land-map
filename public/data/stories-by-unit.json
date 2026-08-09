@@ -13,17 +13,29 @@
     "s-31afb2aa",
     "s-d4586333",
     "s-fc9d1623",
-    "s-57d5a84c"
+    "s-57d5a84c",
+    "s-2119ff8f",
+    "s-594b0020",
+    "s-7ee3b304",
+    "s-f51a0340",
+    "s-c58f1e20",
+    "s-69a3c2a4"
   ],
   "Grand Staircase-Escalante National Monument": [
-    "s-c28b2a97"
+    "s-c28b2a97",
+    "s-16d859ef",
+    "s-da602697",
+    "s-3b6b4a89"
   ],
   "Superior National Forest": [
     "s-83baa040"
   ],
   "Grand Canyon National Park": [
     "s-75fa68e1",
-    "s-4bcc829b"
+    "s-4bcc829b",
+    "s-b4703b66",
+    "s-f070d50f",
+    "s-51bb628f"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -33,5 +45,34 @@
   ],
   "Boundary Waters Canoe Area Wilderness": [
     "s-83baa040"
+  ],
+  "Fishlake National Forest": [
+    "s-b5516e96",
+    "s-9de50c21"
+  ],
+  "Lincoln Memorial": [
+    "s-ec261857",
+    "s-8f8c1103",
+    "s-3ac9f1d2",
+    "s-d9a891a2",
+    "s-9f741831"
+  ],
+  "Clearwater River": [
+    "s-0f18e9c6"
+  ],
+  "Chaco Culture National Historical Park": [
+    "s-06244c1f",
+    "s-397fcfbb"
+  ],
+  "Bears Ears National Monument": [
+    "s-16d859ef",
+    "s-da602697",
+    "s-3b6b4a89"
+  ],
+  "Izembek National Wildlife Refuge": [
+    "s-b0148cee"
+  ],
+  "Arctic National Wildlife Refuge": [
+    "s-c0985302"
   ]
 }
