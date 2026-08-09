@@ -2,13 +2,12 @@
  * news.js
  * News story pins on the map.
  *
- * Loads stories.geojson (one Point per land unit), renders clustered circles
+ * Builds one Point per land unit from state.storiesData / state.storiesByUnit
+ * (already loaded by loadData() before this runs), renders clustered circles
  * and individual pins, and wires click → info panel.
- *
- * The info panel already renders story cards via state.storiesByUnit /
- * state.storiesData — we just call openInfoPanel() with the right unit name.
  */
 
+import { state } from "./state.js";
 import { openInfoPanel } from "./ui.js";
 import { updateSelectedFilter, interactiveLayers } from "./map.js";
 
@@ -16,17 +15,50 @@ import { updateSelectedFilter, interactiveLayers } from "./map.js";
 const PIN_COLOR     = "#E8640A";
 const CLUSTER_STEPS = ["#F0943A", 5, "#E06420", 20, "#C03800"];
 
-export async function initNewsLayer(mapInstance) {
-  let geojson;
-  try {
-    const resp = await fetch("/data/stories.geojson");
-    geojson = await resp.json();
-  } catch (e) {
-    console.warn("news: could not load stories.geojson", e);
-    return;
-  }
+function centroid(bounds) {
+  if (!bounds || bounds.length < 4) return null;
+  return [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
+}
 
-  if (!geojson.features || geojson.features.length === 0) {
+function daysOld(dateStr) {
+  if (!dateStr) return 9999;
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  if (isNaN(d)) return 9999;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
+
+function buildStoriesGeoJSON() {
+  const features = [];
+  for (const [unitName, ids] of Object.entries(state.storiesByUnit)) {
+    const stories = ids.map((id) => state.storiesData[id]).filter(Boolean);
+    if (!stories.length) continue;
+
+    const coords = centroid(stories[0].bounds);
+    if (!coords) continue;
+
+    const latest = stories.map((s) => s.date).filter(Boolean).sort().reverse()[0] || "";
+
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: coords },
+      properties: {
+        unit_name:   unitName,
+        agency:      stories[0].agency || "BLM",
+        state_nm:    stories[0].state_nm || "",
+        total_acres: stories[0].total_acres,
+        story_count: stories.length,
+        latest_date: latest,
+        days_old:    daysOld(latest),
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+export function initNewsLayer(mapInstance) {
+  const geojson = buildStoriesGeoJSON();
+
+  if (geojson.features.length === 0) {
     console.info("news: no story pins to render");
     return;
   }

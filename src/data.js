@@ -55,23 +55,28 @@ export function getAgencyLabel(code) {
   return code;
 }
 
+export const STORIES_API = "https://land-map-upload.jonahdaxlessuk.workers.dev/stories";
+
 export async function loadData() {
   try {
-    const [units, stories, byUnit] = await Promise.all([
+    const [units, stories] = await Promise.all([
       fetch("/data/units-wy.json").then(r => r.json()),
-      fetch("/data/stories.json").then(r => r.json()),
-      fetch("/data/stories-by-unit.json").then(r => r.json())
+      fetch(STORIES_API).then(r => r.json()),
     ]);
-    
-    state.unitsData = units;
-    state.storiesData = Object.fromEntries(stories.map(s => [s.id, s]));
-    state.storiesByUnit = byUnit;
 
-    for (const [unitName, ids] of Object.entries(byUnit)) {
-      const isRisk = ids.some(id => {
-        const s = state.storiesData[id];
-        return s && s.tags.some(t => RISK_TAGS.has(t));
-      });
+    state.unitsData = units;
+    state.storiesData = {};
+    state.storiesByUnit = {};
+
+    for (const s of stories) {
+      s.tags   = s.tags   ? JSON.parse(s.tags)   : [];
+      s.bounds = s.bounds ? JSON.parse(s.bounds) : null;
+      state.storiesData[s.id] = s;
+      (state.storiesByUnit[s.unit_name] ??= []).push(s.id);
+    }
+
+    for (const [unitName, ids] of Object.entries(state.storiesByUnit)) {
+      const isRisk = ids.some(id => state.storiesData[id].tags.some(t => RISK_TAGS.has(t)));
       (isRisk ? state.riskUnits : state.newsUnits).push(unitName);
     }
     return true;

@@ -15,10 +15,11 @@ echo [2/3] Tagging articles to land units...
 %PYTHON% scripts\tag_stories.py >> %LOG% 2>&1
 if errorlevel 1 ( echo FAILED at tag_stories & exit /b 1 )
 
-echo [3/3] Generating stories.json + stories.geojson...
+echo [3/3] Publishing to D1 + rebuilding search index...
 %PYTHON% scripts\generate_stories.py >> %LOG% 2>&1
 if errorlevel 1 ( echo FAILED at generate_stories & exit /b 1 )
 
 echo.
 echo Done. Log: %LOG%
-echo Commit public\data\stories.json, stories-by-unit.json, stories.geojson and push to deploy.
+echo New stories are pending approval in D1 — nothing is live until approved.
+echo If public\data\search-index.json changed, commit and push it to deploy.

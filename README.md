@@ -24,6 +24,8 @@ The MVP is a working news layer: readers visit the map, see pins on the land tha
 
 **Current focus: news pipeline only.** All active work goes toward source coverage, match rate, and UI for the news layer.
 
+**Data architecture:** story data lives in Cloudflare D1, not in this repo. GitHub holds code only — the news pipeline fetches and tags articles, then publishes candidates to D1 as `status='pending'` via the `land-map-upload` Worker. Nothing reaches the live map until approved (approval UI: planned, not yet built). This replaced an earlier design where the pipeline committed generated JSON straight to git and triggered a full Pages rebuild per story — see [How the news pipeline works](#how-the-news-pipeline-works).
+
 **Legislative pipeline — frozen.** Fully built and working, but hidden behind `RISK_LAYER_ENABLED = false`. It turned out to be more complex than it was worth — reading raw bill text to extract land names produces noisy matches for comparatively little value next to plain-language news coverage. No further work is planned; it's parked, not deleted. See [How the legislative pipeline works](#how-the-legislative-pipeline-works) below for what exists if it's ever revisited.
 
 **Land use data** — not started, deferred indefinitely.
@@ -82,9 +84,9 @@ src/                        Frontend (Vite + Vanilla JS)
 scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
 
   — News pipeline —
-  fetch_news.py             Fetch RSS feeds from 18 conservation/land outlets → news-raw.json
+  fetch_news.py             Fetch RSS feeds from 21 conservation/land outlets → news-raw.json
   tag_stories.py            Match article text to PAD-US unit names → news-tagged.json
-  generate_stories.py       Merge auto + hand-curated → stories.json / stories.geojson
+  generate_stories.py       Publish candidates to D1 (status=pending) + rebuild search-index.json
 
   — Legislative pipeline (frozen; hidden behind feature flag) —
   fetch_bills.py            Pull recent bills from Congress.gov API
@@ -100,18 +102,20 @@ scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
   build_name_index.py       One-time: build unit-name → agency/bbox lookup index
 
 .github/workflows/
-  news-pipeline.yml         Daily cron: fetch → tag → generate → commit + push
+  news-pipeline.yml         Daily cron: fetch → tag → publish to D1 → commit search index if changed
 
-upload-worker/              Cloudflare Worker for large R2 uploads (>300MB)
+upload-worker/              Cloudflare Worker — R2 uploads + D1 story API (see below)
   index.js
   wrangler.toml
+  schema.sql                D1 schema for the stories table (approval queue)
 
 public/data/                Static files served to the browser
-  at-risk.geojson           At-risk unit boundaries + risk metadata
-  stories.json              News stories matched to land units  ← pipeline output
-  stories-by-unit.json      Unit name → [story ids] mapping  ← pipeline output
-  stories.geojson           GeoJSON Points (one per unit) for map news pins  ← pipeline output
+  at-risk.geojson           At-risk unit boundaries + risk metadata (legislative pipeline, frozen)
+  search-index.json         Compact unit list for the browser search bar  ← pipeline output
   units-wy.json             Unit descriptions (Wyoming only, for info panel)
+
+  News story data (headline, source, unit match, approval status) lives in
+  Cloudflare D1, fetched at runtime from the Worker — not committed here.
 
 data/                       Local pipeline staging — gitignored, never commit
   pad-us-national.geojson   Full national PAD-US (652k features, ~3GB)
@@ -163,17 +167,15 @@ scripts\venv\Scripts\python.exe scripts\tag_stories.py
 scripts\venv\Scripts\python.exe scripts\generate_stories.py
 ```
 
-After `generate_stories.py` finishes, commit the three output files and push:
-```
-git add public/data/stories.json public/data/stories-by-unit.json public/data/stories.geojson
-git commit -m "chore: refresh news stories"
-git push
-```
+`generate_stories.py` publishes newly-matched articles straight to D1 as `status='pending'` (via the Worker's `/ingest` endpoint — needs `UPLOAD_SECRET` in `.env`) and rewrites `public/data/search-index.json` locally. New stories don't appear on the live map until approved. If `search-index.json` changed, commit and push it — that's the only file this pipeline still writes to git.
 
-**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC. It downloads `unit-name-index.json` from R2, so you must upload it once before enabling the workflow:
+**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC, then calls the same `/ingest` endpoint. Two one-time setup steps before it can succeed:
 ```
 scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.json unit-name-index.json
 ```
+and add `UPLOAD_SECRET` as a GitHub Actions repository secret (Settings → Secrets and variables → Actions).
+
+**Approving stories:** until the approval UI exists, review the `/pending` queue and call `/approve/<id>` or `/reject/<id>` directly (Bearer auth, same `UPLOAD_SECRET`). See [How the news pipeline works](#how-the-news-pipeline-works) for the full endpoint list.
 
 ---
 
@@ -235,6 +237,54 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmt
 
 ---
 
+## How the news pipeline works
+
+```
+21 RSS feeds
+      │
+      ▼
+fetch_news.py          Dedupes by URL, filters to --days N, strips HTML.
+      │                 Output: data/news-raw.json
+      ▼
+tag_stories.py          Matches article text against unit-name-index.json
+      │                 (alias table, then exact, then fuzzy). BLM/USFS/NPS/FWS only.
+      │                 Output: data/news-tagged.json
+      ▼
+generate_stories.py     POSTs candidates to the Worker's /ingest endpoint and
+      │                 rebuilds public/data/search-index.json locally.
+      ▼
+Worker /ingest           INSERT ... ON CONFLICT(url) DO NOTHING into D1.
+      │                 New rows land as status='pending'.
+      ▼
+D1 `stories` table       Source of truth. status: pending | approved | rejected.
+      │
+      ▼
+Worker /stories           GET, public, no auth. Returns status='approved' rows.
+      │                 Frontend fetches this at runtime — see src/data.js.
+      ▼
+Map pins                 news.js derives GeoJSON client-side from the fetched
+                          stories (one Point per unit, centroid of its bounds).
+```
+
+**Worker endpoints** (`upload-worker/index.js`, bound to D1 via `wrangler.toml`):
+
+| Endpoint | Auth | Purpose |
+|---|---|---|
+| `POST /ingest` | Bearer | Insert candidate stories as `pending` (called by the pipeline) |
+| `GET /stories` | none | Approved stories — what the map renders |
+| `GET /pending` | Bearer | Review queue |
+| `POST /approve/<id>` | Bearer | Mark a story approved |
+| `POST /reject/<id>` | Bearer | Mark a story rejected (stays rejected — re-ingesting the same URL is a no-op) |
+
+Schema: `upload-worker/schema.sql`. Apply/update with:
+```
+npx wrangler d1 execute land-map-stories --file=upload-worker/schema.sql --remote
+```
+
+**Why fetch/tag stays Python on GitHub Actions instead of running in the Worker:** `tag_stories.py` loads a 59MB unit-name index into memory and does substring/fuzzy matching across ~9,824 unit names per article. That's real, sustained CPU and memory use — well past Workers' 128MB memory ceiling and CPU-time budget (10ms free / 30s paid), and `feedparser`'s RSS-parsing maturity has no equivalent Workers-native library worth trusting. GitHub Actions gives a full Linux VM for free with no porting effort; only the *output* step (an HTTP POST) needed to move to Cloudflare.
+
+---
+
 ## How the legislative pipeline works (frozen — reference only)
 
 **This pipeline is frozen.** It works, it's not being actively developed, and it's hidden behind the `RISK_LAYER_ENABLED` flag. Kept here as reference in case it's revisited later, not as a guide for ongoing work.
@@ -277,13 +327,15 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] At-risk border layer (5-level risk spectrum, morphological closing for BLM checkerboard geometry)
 - [x] Congress.gov legislative pipeline: fetch → match → classify → auto-accept → generate
 - [x] 12 at-risk units tracked (6 enacted / 1 elevated / 5 watch) — hidden behind `RISK_LAYER_ENABLED` flag pending news MVP
-- [x] **News pipeline** (2026-05-06): `fetch_news.py` (18 RSS sources) → `tag_stories.py` (9,824 federal units) → `generate_stories.py` → `stories.geojson`
+- [x] **News pipeline** (2026-05-06): `fetch_news.py` (21 RSS sources) → `tag_stories.py` (9,824 federal units) → `generate_stories.py`
 - [x] **News pin layer**: clustered orange circles on the map, click pin → info panel with story cards
-- [x] GitHub Actions daily cron (`news-pipeline.yml`) — downloads index from R2, refreshes stories, commits + pushes
 - [x] Info panel: agency badge, story cards with headline/source/date/tags
+- [x] **D1 data architecture** (2026-08-09): story data moved out of git into Cloudflare D1, served live via the Worker's `/stories` endpoint. GitHub Actions no longer commits generated data — only `search-index.json`. Fixes the daily cron silently failing for 3 months (it depended on an R2 file that was never uploaded) and sets up the approval queue below.
 
 ### Next (news pipeline only)
-- [ ] Upload `unit-name-index.json` to R2 to activate GitHub Actions automation
+- [ ] Create the D1 database and deploy the updated Worker (one-time — see setup note below)
+- [ ] Upload `unit-name-index.json` to R2 and add `UPLOAD_SECRET` as a GitHub Actions secret, to unblock the daily cron
+- [ ] **Approval UI** — a token-gated page listing `/pending` stories with Approve/Reject, so keyword-matched candidates go live only after manual review instead of automatically
 - [ ] Expand RSS source list and tune matcher to increase hit rate (currently ~1.4% of articles match a named unit)
 - [ ] Mobile layout
 - [ ] Embed code
@@ -299,8 +351,9 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 | Service | Use | Free tier limit |
 |---|---|---|
 | Cloudflare R2 | PMTiles + GeoJSON hosting | 10 GB storage, 10M reads/month |
+| Cloudflare D1 | News story data + approval queue | 5 GB storage, 5M rows read/day, 100k rows written/day |
 | Cloudflare Pages | Frontend hosting | 500 builds/month |
-| GitHub Actions | Pipeline automation | Unlimited (public repo) |
+| GitHub Actions | Pipeline compute (fetch + tag only — no longer commits data) | Unlimited (public repo) |
 | Congress.gov API | Bill text + status | Free with API key |
 | OpenFreeMap | Base map tiles | Free, no key required |
 

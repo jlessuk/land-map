@@ -42,16 +42,21 @@ jobs:
       - name: Tag stories to land units
         run: python scripts/tag_stories.py
 
-      - name: Generate output files
+      - name: Publish candidates to D1 + rebuild search index
+        # New stories land as status='pending' in D1 — nothing reaches the
+        # live map until approved. See scripts/generate_stories.py.
+        env:
+          UPLOAD_SECRET: ${{ secrets.UPLOAD_SECRET }}
         run: python scripts/generate_stories.py
 
-      - name: Commit and push if changed
+      - name: Commit search index if changed
+        # search-index.json is the only file this pipeline still writes to
+        # git — it rarely changes (only when the PAD-US unit list changes).
+        # Story data lives in D1 now, not in the repo.
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add public/data/stories.json \
-                  public/data/stories-by-unit.json \
-                  public/data/stories.geojson
+          git add public/data/search-index.json
           git diff --cached --quiet && echo "No changes." && exit 0
-          git commit -m "chore: refresh news stories $(date -u +%Y-%m-%d)"
+          git commit -m "chore: refresh unit search index $(date -u +%Y-%m-%d)"
           git push
