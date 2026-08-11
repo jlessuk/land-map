@@ -35,7 +35,8 @@
     "s-4bcc829b",
     "s-b4703b66",
     "s-f070d50f",
-    "s-51bb628f"
+    "s-51bb628f",
+    "s-153b6f52"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -75,5 +76,8 @@
   ],
   "Arctic National Wildlife Refuge": [
     "s-c0985302"
+  ],
+  "Red Mountain": [
+    "s-280ca3c5"
   ]
 }
