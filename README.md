@@ -90,7 +90,7 @@ review.html                 Second Vite entry point — the review UI (see vite.
 scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
 
   — News pipeline —
-  fetch_news.py             Search GDELT + Google News RSS for threat-keyword queries → news-raw.json
+  fetch_news.py             Search GDELT + Google News RSS, filtered to mainstream outlets → news-raw.json
   generate_stories.py       Publish candidates to D1 (status=pending) + rebuild search-index.json
 
   — Legislative pipeline (frozen; hidden behind feature flag) —
@@ -246,13 +246,21 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmt
 Discovery is automated; everything that turns a candidate into a real story is manual. There is no automated text-matching step — GDELT and Google News RSS only return title/url/date/source, not article bodies, and even if they did, a meaningful share of results are paywalled or bot-blocked from being scraped (see the design notes below). Rather than fight that, a human reads each candidate and decides what it's about.
 
 ```
-QUERY_TERMS (13 threat-keyword queries, e.g. "public land sale", "resource management plan")
+LAND_TERMS: "national park" OR "national monument" OR "national forest"
+            OR "wildlife refuge" OR "public lands" OR "Bureau of Land Management"
+MAINSTREAM_OUTLETS: apnews.com, reuters.com, nytimes.com, washingtonpost.com,
+                     npr.org, cnn.com, cbsnews.com, nbcnews.com, ...(14 total)
       │
       ▼
-fetch_news.py          Runs each query against GDELT DOC 2.0 (primary — full-text
-      │                 search, huge source pool, 5s rate limit) and Google News
-      │                 RSS (secondary — catches very recent items). Title/url/
-      │                 source/date only, deduped by URL.
+fetch_news.py          Filters by SOURCE, not keyword: routine park news
+      │                 rarely gets picked up by these outlets, so if one
+      │                 of them is covering federal land at all, that's
+      │                 usually itself the signal something's happening.
+      │                 GDELT: one combined query (LAND_TERMS restricted
+      │                 to all outlets via domainis: OR). Google News RSS:
+      │                 one query per outlet (site: only takes one domain
+      │                 at a time) — 14 queries. Title/url/source/date
+      │                 only, deduped by URL.
       │                 Output: data/news-raw.json
       ▼
 generate_stories.py     POSTs candidates to the Worker's /ingest endpoint and
@@ -343,8 +351,9 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] **News pin layer**: clustered orange circles on the map, click pin → info panel with story cards
 - [x] Info panel: agency badge, story cards with headline/source/date/tags
 - [x] **D1 data architecture** (2026-08-09): story data moved out of git into Cloudflare D1, served live via the Worker's `/stories` endpoint. GitHub Actions no longer commits generated data — only `search-index.json`. Fixes the daily cron silently failing for 3 months (it depended on an R2 file that was never uploaded).
-- [x] **Query-based discovery + manual curation** (2026-08-09): replaced the fixed 21-RSS-feed list with keyword search across GDELT + Google News RSS. Dropped automated unit-matching entirely — no source gave reliable full article text to match against, and scraping it ourselves hits paywalls/bot-detection for a meaningful share of outlets. Unit selection, summary, and tags are now a human step.
+- [x] **Query-based discovery + manual curation** (2026-08-09): replaced the fixed 21-RSS-feed list with search across GDELT + Google News RSS. Dropped automated unit-matching entirely — no source gave reliable full article text to match against, and scraping it ourselves hits paywalls/bot-detection for a meaningful share of outlets. Unit selection, summary, and tags are now a human step.
 - [x] **Review UI** (`/review.html`): token-gated queue — read each candidate, pick the unit, write a summary, approve or reject.
+- [x] **Source-based filtering** (2026-08-10): first real-world test of the query-based discovery surfaced only narrow, bureaucratic-phrasing hits and missed major national stories (Utah monument status fights, Guadalupe Mountains NP border wall construction) because they weren't phrased the way the threat-keyword queries guessed. Replaced 13 threat-keyword queries with one broad land-type query (`national park`/`monument`/`forest`/`refuge`/`public lands`/BLM) restricted to 14 mainstream national outlets — mainstream coverage of federal land is itself the signal, regardless of phrasing.
 
 ### Next (news pipeline only)
 - [ ] Create the D1 database and deploy the updated Worker (one-time — see setup note below)

@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """
 fetch_news.py
-Searches GDELT and Google News RSS for public-lands threat keywords and
-writes candidate articles (title/url/source/date only) to data/news-raw.json.
+Finds mainstream national coverage of federal land — national parks,
+monuments, forests, refuges, and BLM land — and writes candidate articles
+(title/url/source/date only) to data/news-raw.json.
+
+The filter is source, not keyword: routine park news rarely gets picked up
+by outlets like AP or NPR, so if MAINSTREAM_OUTLETS is covering a national
+park/monument/forest/refuge at all, it's usually because something notable
+is happening. This replaced an earlier design built on guessing threat-type
+keyword phrases ("land transfer", "grazing lease rollback", etc.), which
+missed major stories whenever they were phrased differently than expected.
 
 This is discovery only — no scraping, no summaries. Matching a candidate to
 a specific land unit and writing its summary happens in the review UI, by a
@@ -14,7 +22,6 @@ Usage:
 
 import json
 import re
-import time
 import argparse
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -26,32 +33,33 @@ import requests
 ROOT     = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "news-raw.json"
 
-GDELT_URL       = "https://api.gdeltproject.org/api/v2/doc/doc"
-GDELT_DELAY_SEC = 5  # GDELT asks for at most one request every 5 seconds
+GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 
-# Threat-type search queries, run against both GDELT and Google News RSS.
-# Not tied to any fixed outlet list — these search the open web.
-QUERY_TERMS = [
-    # Land disposal / transfer
-    '"public land sale"',
-    '"land transfer" BLM',
-    '"land exchange" (BLM OR "Forest Service")',
-    # Extraction / leasing
-    '"oil and gas lease" (BLM OR "public land")',
-    '"mining claim" (wilderness OR "national forest")',
-    "grazing lease rollback",
-    # Plan / policy rollback
-    '"resource management plan"',
-    '"land use plan" BLM',
-    '"forest plan" rollback',
-    '"wilderness study area"',
-    # Designation changes
-    '"national monument" (shrink OR reduce OR rescind)',
-    '"wilderness" rider',
-    '"roadless rule"',
-    # Budget / staffing
-    '"Forest Service" (layoffs OR "budget cut" OR staffing)',
-    '"National Park Service" (understaffed OR "budget cut")',
+# Broad enough to catch anything about federal land, specific enough to
+# skip most noise. Not threat-specific — mainstream coverage of these place
+# types is itself the signal.
+LAND_TERMS = (
+    '("national park" OR "national monument" OR "national forest" '
+    'OR "wildlife refuge" OR "public lands" OR "Bureau of Land Management")'
+)
+
+# Major national/general-audience outlets — the actual filter. Edit this
+# list as your sense of "mainstream" changes; it's the main lever now.
+MAINSTREAM_OUTLETS = [
+    "apnews.com",
+    "reuters.com",
+    "nytimes.com",
+    "washingtonpost.com",
+    "npr.org",
+    "cnn.com",
+    "cbsnews.com",
+    "nbcnews.com",
+    "abcnews.go.com",
+    "usatoday.com",
+    "theguardian.com",
+    "politico.com",
+    "axios.com",
+    "thehill.com",
 ]
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -61,7 +69,11 @@ def strip_html(s):
     return re.sub(r"\s+", " ", _TAG_RE.sub(" ", s or "")).strip()
 
 
-def fetch_gdelt(query, cutoff):
+def fetch_gdelt(cutoff):
+    """One combined query: land terms, restricted to mainstream outlets."""
+    domain_filter = " OR ".join(f"domainis:{d}" for d in MAINSTREAM_OUTLETS)
+    query = f"{LAND_TERMS} ({domain_filter})"
+
     params = {
         "query": query,
         "mode": "artlist",
@@ -95,17 +107,19 @@ def fetch_gdelt(query, cutoff):
             "title":     strip_html(a.get("title", "")),
             "url":       a.get("url", ""),
             "published": pub_date.strftime("%Y-%m-%d") if pub_date else None,
-            "query":     query,
+            "query":     "mainstream (GDELT)",
         })
     return articles
 
 
-def fetch_google_news(query, cutoff):
+def fetch_google_news(domain, cutoff):
+    """One query per outlet — Google News RSS' site: operator only takes one domain."""
+    query = f"site:{domain} {LAND_TERMS}"
     url = f"https://news.google.com/rss/search?q={quote(query)}&hl=en-US&gl=US&ceid=US:en"
     try:
         parsed = feedparser.parse(url)
     except Exception as e:
-        print(f"    Google News error: {e}")
+        print(f"    Google News error ({domain}): {e}")
         return []
 
     articles = []
@@ -156,23 +170,24 @@ def main():
     articles  = []
     seen_urls = set()
 
-    for i, query in enumerate(QUERY_TERMS):
-        print(f"  [{i+1}/{len(QUERY_TERMS)}] {query}")
-
-        gdelt_articles = fetch_gdelt(query, cutoff)
-        print(f"    GDELT: {len(gdelt_articles)} articles")
-        time.sleep(GDELT_DELAY_SEC)
-
-        google_articles = fetch_google_news(query, cutoff)
-        print(f"    Google News: {len(google_articles)} articles")
-
-        for a in gdelt_articles + google_articles:
+    def add_all(new_articles):
+        for a in new_articles:
             if not a["url"] or a["url"] in seen_urls:
                 continue
             seen_urls.add(a["url"])
             articles.append(a)
 
-    print(f"\n{len(articles)} total candidate articles from {len(QUERY_TERMS)} queries")
+    print("GDELT (one combined query across all outlets)...")
+    add_all(fetch_gdelt(cutoff))
+    print(f"  {len(articles)} articles so far")
+
+    for i, domain in enumerate(MAINSTREAM_OUTLETS):
+        print(f"  [{i+1}/{len(MAINSTREAM_OUTLETS)}] Google News: site:{domain}")
+        before = len(articles)
+        add_all(fetch_google_news(domain, cutoff))
+        print(f"    +{len(articles) - before} new")
+
+    print(f"\n{len(articles)} total candidate articles from {len(MAINSTREAM_OUTLETS)} outlets")
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
