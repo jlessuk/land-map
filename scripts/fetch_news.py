@@ -6,11 +6,27 @@ monuments, forests, refuges, and BLM land — and writes candidate articles
 (title/url/source/date only) to data/news-raw.json.
 
 The filter is source, not keyword: routine park news rarely gets picked up
-by outlets like AP or NPR, so if MAINSTREAM_OUTLETS is covering a national
+by outlets like AP or NPR, so if a mainstream outlet is covering a national
 park/monument/forest/refuge at all, it's usually because something notable
 is happening. This replaced an earlier design built on guessing threat-type
 keyword phrases ("land transfer", "grazing lease rollback", etc.), which
 missed major stories whenever they were phrased differently than expected.
+
+Both sources are queried on topic alone, then filtered to mainstream
+outlets in Python afterward — NOT restricted at query time. Two things
+forced that: Google News RSS silently ignores any search term combined
+with `site:` (confirmed — `site:nytimes.com "national park"` returns the
+same generic "recent from nytimes.com" results as `site:nytimes.com`
+alone, with zero topic filtering applied), and GDELT's combined
+`domainis:` OR-query was never confirmed working either. Post-filtering
+in code we control is more reliable than trusting either platform's query
+composition.
+
+GDELT is best-effort: it rate-limits at one request per 5 seconds *per
+IP*, and that's tripped consistently from both this repo's dev sandbox
+and from GitHub Actions runners — cloud IP ranges get shared across many
+unrelated GDELT users, so the limit isn't really under our control. When
+it fails, Google News still carries the run.
 
 This is discovery only — no scraping, no summaries. Matching a candidate to
 a specific land unit and writing its summary happens in the review UI, by a
@@ -43,24 +59,30 @@ LAND_TERMS = (
     'OR "wildlife refuge" OR "public lands" OR "Bureau of Land Management")'
 )
 
-# Major national/general-audience outlets — the actual filter. Edit this
-# list as your sense of "mainstream" changes; it's the main lever now.
-MAINSTREAM_OUTLETS = [
-    "apnews.com",
-    "reuters.com",
-    "nytimes.com",
-    "washingtonpost.com",
-    "npr.org",
-    "cnn.com",
-    "cbsnews.com",
-    "nbcnews.com",
-    "abcnews.go.com",
-    "usatoday.com",
-    "theguardian.com",
-    "politico.com",
-    "axios.com",
-    "thehill.com",
-]
+# The actual filter, applied to results after the fact. Edit as your sense
+# of "mainstream" changes. Domains are matched against GDELT's `domain`
+# field (exact); keywords are matched as substrings against Google News'
+# human-readable `source` field (it doesn't expose a clean domain).
+MAINSTREAM_OUTLETS = {
+    "apnews.com":         "associated press",
+    "reuters.com":        "reuters",
+    "nytimes.com":        "new york times",
+    "washingtonpost.com": "washington post",
+    "npr.org":            "npr",
+    "cnn.com":             "cnn",
+    "cbsnews.com":        "cbs news",
+    "nbcnews.com":        "nbc news",
+    "abcnews.go.com":     "abc news",
+    "usatoday.com":       "usa today",
+    "theguardian.com":    "guardian",
+    "politico.com":       "politico",
+    "axios.com":          "axios",
+    "thehill.com":        "the hill",
+    "wsj.com":            "wsj",
+    "bloomberg.com":      "bloomberg",
+}
+MAINSTREAM_DOMAINS  = set(MAINSTREAM_OUTLETS.keys())
+MAINSTREAM_KEYWORDS = list(MAINSTREAM_OUTLETS.values())
 
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -69,13 +91,14 @@ def strip_html(s):
     return re.sub(r"\s+", " ", _TAG_RE.sub(" ", s or "")).strip()
 
 
-def fetch_gdelt(cutoff):
-    """One combined query: land terms, restricted to mainstream outlets."""
-    domain_filter = " OR ".join(f"domainis:{d}" for d in MAINSTREAM_OUTLETS)
-    query = f"{LAND_TERMS} ({domain_filter})"
+def is_mainstream_source(source_name):
+    name = (source_name or "").lower()
+    return any(k in name for k in MAINSTREAM_KEYWORDS)
 
+
+def fetch_gdelt(cutoff):
     params = {
-        "query": query,
+        "query": f"{LAND_TERMS} sourcelang:english",
         "mode": "artlist",
         "maxrecords": 100,
         "format": "json",
@@ -86,12 +109,19 @@ def fetch_gdelt(cutoff):
         r = requests.get(GDELT_URL, params=params, timeout=30)
         r.raise_for_status()
         data = r.json()
+    except json.JSONDecodeError:
+        print("    GDELT error: non-JSON response — almost certainly rate-limited (one request/5s per IP, shared across cloud users). Skipping.")
+        return []
     except Exception as e:
         print(f"    GDELT error: {e}")
         return []
 
     articles = []
     for a in data.get("articles", []):
+        domain = a.get("domain") or ""
+        if domain not in MAINSTREAM_DOMAINS:
+            continue
+
         pub_date = None
         seendate = a.get("seendate")  # e.g. "20260809T221000Z"
         if seendate:
@@ -103,7 +133,7 @@ def fetch_gdelt(cutoff):
             continue
 
         articles.append({
-            "source":    a.get("domain") or "unknown",
+            "source":    domain,
             "title":     strip_html(a.get("title", "")),
             "url":       a.get("url", ""),
             "published": pub_date.strftime("%Y-%m-%d") if pub_date else None,
@@ -112,14 +142,17 @@ def fetch_gdelt(cutoff):
     return articles
 
 
-def fetch_google_news(domain, cutoff):
-    """One query per outlet — Google News RSS' site: operator only takes one domain."""
-    query = f"site:{domain} {LAND_TERMS}"
-    url = f"https://news.google.com/rss/search?q={quote(query)}&hl=en-US&gl=US&ceid=US:en"
+def fetch_google_news(cutoff):
+    """
+    One broad topic query, no site: restriction (confirmed broken when
+    combined with search terms — see module docstring). Filtered to
+    mainstream outlets afterward by source name.
+    """
+    url = f"https://news.google.com/rss/search?q={quote(LAND_TERMS)}&hl=en-US&gl=US&ceid=US:en"
     try:
         parsed = feedparser.parse(url)
     except Exception as e:
-        print(f"    Google News error ({domain}): {e}")
+        print(f"    Google News error: {e}")
         return []
 
     articles = []
@@ -128,16 +161,6 @@ def fetch_google_news(domain, cutoff):
         # stable, which is what dedup (D1's UNIQUE(url)) relies on.
         link = entry.get("link", "").strip().split("?")[0]
         if not link:
-            continue
-
-        pub_date = None
-        t = getattr(entry, "published_parsed", None)
-        if t:
-            try:
-                pub_date = datetime(*t[:6], tzinfo=timezone.utc)
-            except Exception:
-                pass
-        if pub_date and pub_date < cutoff:
             continue
 
         # Google News titles are "Headline - Source Name"; prefer the
@@ -150,12 +173,25 @@ def fetch_google_news(domain, cutoff):
         if not source and " - " in title:
             title, source = title.rsplit(" - ", 1)
 
+        if not is_mainstream_source(source):
+            continue
+
+        pub_date = None
+        t = getattr(entry, "published_parsed", None)
+        if t:
+            try:
+                pub_date = datetime(*t[:6], tzinfo=timezone.utc)
+            except Exception:
+                pass
+        if pub_date and pub_date < cutoff:
+            continue
+
         articles.append({
-            "source":    source or "Google News",
+            "source":    source,
             "title":     title,
             "url":       link,
             "published": pub_date.strftime("%Y-%m-%d") if pub_date else None,
-            "query":     query,
+            "query":     "mainstream (Google News)",
         })
     return articles
 
@@ -171,23 +207,22 @@ def main():
     seen_urls = set()
 
     def add_all(new_articles):
+        added = 0
         for a in new_articles:
             if not a["url"] or a["url"] in seen_urls:
                 continue
             seen_urls.add(a["url"])
             articles.append(a)
+            added += 1
+        return added
 
-    print("GDELT (one combined query across all outlets)...")
-    add_all(fetch_gdelt(cutoff))
-    print(f"  {len(articles)} articles so far")
+    print("GDELT...")
+    print(f"  {add_all(fetch_gdelt(cutoff))} mainstream articles")
 
-    for i, domain in enumerate(MAINSTREAM_OUTLETS):
-        print(f"  [{i+1}/{len(MAINSTREAM_OUTLETS)}] Google News: site:{domain}")
-        before = len(articles)
-        add_all(fetch_google_news(domain, cutoff))
-        print(f"    +{len(articles) - before} new")
+    print("Google News...")
+    print(f"  {add_all(fetch_google_news(cutoff))} mainstream articles")
 
-    print(f"\n{len(articles)} total candidate articles from {len(MAINSTREAM_OUTLETS)} outlets")
+    print(f"\n{len(articles)} total candidate articles")
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:

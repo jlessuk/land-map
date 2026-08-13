@@ -249,18 +249,28 @@ Discovery is automated; everything that turns a candidate into a real story is m
 LAND_TERMS: "national park" OR "national monument" OR "national forest"
             OR "wildlife refuge" OR "public lands" OR "Bureau of Land Management"
 MAINSTREAM_OUTLETS: apnews.com, reuters.com, nytimes.com, washingtonpost.com,
-                     npr.org, cnn.com, cbsnews.com, nbcnews.com, ...(14 total)
+                     npr.org, cnn.com, cbsnews.com, nbcnews.com, wsj.com,
+                     bloomberg.com, ...(16 total)
       │
       ▼
 fetch_news.py          Filters by SOURCE, not keyword: routine park news
       │                 rarely gets picked up by these outlets, so if one
       │                 of them is covering federal land at all, that's
       │                 usually itself the signal something's happening.
-      │                 GDELT: one combined query (LAND_TERMS restricted
-      │                 to all outlets via domainis: OR). Google News RSS:
-      │                 one query per outlet (site: only takes one domain
-      │                 at a time) — 14 queries. Title/url/source/date
-      │                 only, deduped by URL.
+      │                 Both GDELT and Google News are queried on LAND_TERMS
+      │                 alone, then filtered to MAINSTREAM_OUTLETS in Python
+      │                 afterward — NOT restricted at query time. Google
+      │                 News' site: operator silently ignores any other
+      │                 search term when combined (confirmed by testing —
+      │                 not documented anywhere), and GDELT's domainis: OR
+      │                 across many domains was never confirmed reliable
+      │                 either. Post-filtering on data we already have is
+      │                 more trustworthy than either platform's query
+      │                 composition. GDELT is best-effort: its 5s/IP rate
+      │                 limit gets tripped by both this repo's dev sandbox
+      │                 and GitHub Actions runners (shared cloud IP ranges),
+      │                 so it fails clean and Google News carries the run.
+      │                 Title/url/source/date only, deduped by URL.
       │                 Output: data/news-raw.json
       ▼
 generate_stories.py     POSTs candidates to the Worker's /ingest endpoint and
@@ -353,12 +363,11 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] **D1 data architecture** (2026-08-09): story data moved out of git into Cloudflare D1, served live via the Worker's `/stories` endpoint. GitHub Actions no longer commits generated data — only `search-index.json`. Fixes the daily cron silently failing for 3 months (it depended on an R2 file that was never uploaded).
 - [x] **Query-based discovery + manual curation** (2026-08-09): replaced the fixed 21-RSS-feed list with search across GDELT + Google News RSS. Dropped automated unit-matching entirely — no source gave reliable full article text to match against, and scraping it ourselves hits paywalls/bot-detection for a meaningful share of outlets. Unit selection, summary, and tags are now a human step.
 - [x] **Review UI** (`/review.html`): token-gated queue — read each candidate, pick the unit, write a summary, approve or reject.
-- [x] **Source-based filtering** (2026-08-10): first real-world test of the query-based discovery surfaced only narrow, bureaucratic-phrasing hits and missed major national stories (Utah monument status fights, Guadalupe Mountains NP border wall construction) because they weren't phrased the way the threat-keyword queries guessed. Replaced 13 threat-keyword queries with one broad land-type query (`national park`/`monument`/`forest`/`refuge`/`public lands`/BLM) restricted to 14 mainstream national outlets — mainstream coverage of federal land is itself the signal, regardless of phrasing.
+- [x] **Source-based filtering** (2026-08-10): first real-world test of the query-based discovery surfaced only narrow, bureaucratic-phrasing hits and missed major national stories (Utah monument status fights, Guadalupe Mountains NP border wall construction) because they weren't phrased the way the threat-keyword queries guessed. Replaced 13 threat-keyword queries with one broad land-type query (`national park`/`monument`/`forest`/`refuge`/`public lands`/BLM), originally restricted to 14 mainstream outlets at query time.
+- [x] **Post-filtering, not query-time restriction** (2026-08-13): the query-time restriction above didn't actually work — Google News' `site:` operator silently ignores any other search term when combined (confirmed by testing), so every "mainstream-restricted" query was quietly returning unrestricted, unfiltered results. Also discovered GDELT is unreliable from any cloud/CI environment — its 5-second rate limit is per-IP and shared across every other automated GDELT user on the same cloud provider's IP range, so it fails from GitHub Actions too, not just local testing. Fixed by querying both sources on topic alone and filtering to mainstream outlets in Python afterward, added WSJ + Bloomberg to the outlet list.
 
 ### Next (news pipeline only)
-- [ ] Create the D1 database and deploy the updated Worker (one-time — see setup note below)
-- [ ] Upload `unit-name-index.json` to R2 and add `UPLOAD_SECRET` as a GitHub Actions secret, to unblock the daily cron
-- [ ] Run the new pipeline for real and tune the query-term list based on what actually turns up
+- [ ] Run the fixed pipeline for real and confirm it actually surfaces mainstream-only results this time
 - [ ] Mobile layout
 - [ ] Embed code
 
