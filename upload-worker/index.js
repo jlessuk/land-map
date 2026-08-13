@@ -41,7 +41,11 @@ function validateKey(key) {
 const INGEST_COLUMNS  = ["url", "headline", "source", "date", "query"];
 const APPROVE_COLUMNS = ["unit_name", "agency", "state_nm", "total_acres", "bounds", "summary", "tags"];
 
-const CORS_HEADERS = { "Access-Control-Allow-Origin": "*" };
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin":  "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+};
 
 function json(data, init) {
   return Response.json(data, { ...init, headers: { ...CORS_HEADERS, ...(init && init.headers) } });
@@ -51,6 +55,14 @@ export default {
   async fetch(request, env) {
     const url  = new URL(request.url);
     const path = url.pathname;
+
+    // Preflight requests never carry the Authorization header (that's the
+    // point of a preflight) — answer them before the auth check, or every
+    // browser call that sends Authorization (i.e. all of them but /stories)
+    // gets silently blocked by the browser before the real request is sent.
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: CORS_HEADERS });
+    }
 
     // GET /stories is the only public route — everything else needs the secret.
     const isPublic = request.method === "GET" && path === "/stories";
