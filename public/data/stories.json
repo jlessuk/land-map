@@ -542,5 +542,77 @@
     "summary": "Yellowstone National Park is on pace for its third busiest season on record, falling just off record pace during July. Park officials released the latest monthly and year-to-date statistics showing that 958,706 visited Yellowstone in July, down 2% from last year. It was also 11% fewer visitors than in 2021, the park&#8217;s record-breaking year and [&#8230;]",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-9b1e1c47",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Smoke Plumes Have Unique Fingerprints. They’re All Bad For Your Health.",
+    "source": "Mountain Journal",
+    "url": "https://mountainjournal.org/smoke-plumes-have-unique-fingerprints-theyre-all-bad-for-your-health/",
+    "date": "2026-08-13",
+    "summary": "Wildfires are pushing smoke around Greater Yellowstone and across the country. But one fire’s smoke may be harsher than another’s. The post Smoke Plumes Have Unique Fingerprints. They’re All Bad For Your Health. appeared first on Mountain Journal .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-a067cbd7",
+    "unit_name": "Big Bend National Park",
+    "agency": "NPS",
+    "headline": "Amid pushback, CBP says it is placing ‘limited’ barriers, not 30-foot wall, in national park",
+    "source": "The Hill Environment",
+    "url": "https://thehill.com/policy/energy-environment/6027773-cbp-big-bend-barrier-plans/",
+    "date": "2026-08-13",
+    "summary": "As it faces some bipartisan pushback on its construction activities at Big Bend National Park, Customs and Border Protection (CBP) is emphasizing that it is placing “limited” barriers rather than building a 30-foot wall in the protected area. “CBP is building one new access road, improving existing roads, installing detection technology, and placing vehicle barriers...",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-1dc5ca18",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Smoke plumes have unique fingerprints. They’re all bad for your health.",
+    "source": "Montana Free Press",
+    "url": "https://montanafreepress.org/2026/08/13/smoke-plumes-have-unique-fingerprints-theyre-all-bad-for-your-health/",
+    "date": "2026-08-13",
+    "summary": "Wildfires are pushing smoke around Greater Yellowstone and across the country. But one fire’s smoke may be harsher than another’s. The post Smoke plumes have unique fingerprints. They’re all bad for your health. appeared first on Montana Free Press .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-d902788b",
+    "unit_name": "San Juan National Forest",
+    "agency": "USFS",
+    "headline": "Why firefighters in Colorado tried to save firewood during a summer wildfire",
+    "source": "Colorado Sun",
+    "url": "https://coloradosun.com/2026/08/13/why-colorado-firefighters-tried-to-save-firewood/",
+    "date": "2026-08-13",
+    "summary": "The Wood for Life program saves unsellable timber from San Juan National Forest thinning projects for Native American tribes to heat their homes in winter",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-02a75811",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Yellowstone National Park, FWP eases some fishing restrictions",
+    "source": "Idaho Capital Sun",
+    "url": "https://idahocapitalsun.com/2026/08/13/repub/yellowstone-national-park-fwp-eases-some-fishing-restrictions/",
+    "date": "2026-08-13",
+    "summary": "Yellowstone National Park on Wednesday lifted fishing restrictions on most of the park&#8217;s rivers and streams that have been in place since late July. On July 29, park officials implemented hoot-owl restrictions on all rivers and streams, prohibiting fishing from 2 p.m. to sunrise, due to high water temperatures and low stream flows. Now, officials [&#8230;]",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-96609524",
+    "unit_name": "Rocky Canyon",
+    "agency": "BLM",
+    "headline": "Utah National Guard is called in for backup to fight wildfires from the sky",
+    "source": "Idaho Capital Sun",
+    "url": "https://idahocapitalsun.com/2026/08/13/repub/utah-national-guard-is-called-in-for-backup-to-fight-wildfires-from-the-sky/",
+    "date": "2026-08-13",
+    "summary": "Firefighting crews in Utah are getting a hand from the National Guard as wildfires across the state and nation continue to stretch resources thin. Soldiers with the Utah Army National Guard are using Black Hawk military helicopters to drop water from 530-gallon buckets to help contain the Rocky Canyon Fire burning in Summit and Morgan [&#8230;]",
+    "tags": [],
+    "approved": false
   }
 ]

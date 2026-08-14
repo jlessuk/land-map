@@ -21,7 +21,10 @@
     "s-f51a0340",
     "s-c58f1e20",
     "s-69a3c2a4",
-    "s-e84dad4b"
+    "s-e84dad4b",
+    "s-9b1e1c47",
+    "s-1dc5ca18",
+    "s-02a75811"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -81,5 +84,14 @@
   ],
   "Red Mountain": [
     "s-280ca3c5"
+  ],
+  "Big Bend National Park": [
+    "s-a067cbd7"
+  ],
+  "San Juan National Forest": [
+    "s-d902788b"
+  ],
+  "Rocky Canyon": [
+    "s-96609524"
   ]
 }
