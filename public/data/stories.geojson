@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generated": "2026-08-14T07:07:11Z",
+  "generated": "2026-08-15T06:16:46Z",
   "features": [
     {
       "type": "Feature",
@@ -18,7 +18,7 @@
         "total_acres": 1660590.0,
         "story_count": 2,
         "latest_date": "2026-08-11",
-        "days_old": 3
+        "days_old": 4
       }
     },
     {
@@ -35,8 +35,8 @@
         "agency": "NPS",
         "state_nm": "",
         "total_acres": 2199453.0,
-        "story_count": 21,
-        "latest_date": "2026-08-13",
+        "story_count": 22,
+        "latest_date": "2026-08-14",
         "days_old": 1
       }
     },
@@ -56,7 +56,7 @@
         "total_acres": 1882239.0,
         "story_count": 4,
         "latest_date": "2026-07-30",
-        "days_old": 15
+        "days_old": 16
       }
     },
     {
@@ -75,7 +75,7 @@
         "total_acres": 2093604.0,
         "story_count": 1,
         "latest_date": "2026-04-18",
-        "days_old": 118
+        "days_old": 119
       }
     },
     {
@@ -94,7 +94,7 @@
         "total_acres": 1178156.0,
         "story_count": 6,
         "latest_date": "2026-08-10",
-        "days_old": 4
+        "days_old": 5
       }
     },
     {
@@ -113,7 +113,7 @@
         "total_acres": 23548763.0,
         "story_count": 1,
         "latest_date": "2026-04-27",
-        "days_old": 109
+        "days_old": 110
       }
     },
     {
@@ -132,7 +132,7 @@
         "total_acres": 275925.0,
         "story_count": 1,
         "latest_date": "2026-05-06",
-        "days_old": 100
+        "days_old": 101
       }
     },
     {
@@ -151,7 +151,7 @@
         "total_acres": 1098788.0,
         "story_count": 1,
         "latest_date": "2026-04-18",
-        "days_old": 118
+        "days_old": 119
       }
     },
     {
@@ -170,7 +170,7 @@
         "total_acres": 1455530.0,
         "story_count": 3,
         "latest_date": "2026-08-09",
-        "days_old": 5
+        "days_old": 6
       }
     },
     {
@@ -189,7 +189,7 @@
         "total_acres": 7.0,
         "story_count": 5,
         "latest_date": "2026-08-02",
-        "days_old": 12
+        "days_old": 13
       }
     },
     {
@@ -208,7 +208,7 @@
         "total_acres": 24108.0,
         "story_count": 1,
         "latest_date": "2026-07-28",
-        "days_old": 17
+        "days_old": 18
       }
     },
     {
@@ -227,7 +227,7 @@
         "total_acres": 33211.0,
         "story_count": 2,
         "latest_date": "2026-07-29",
-        "days_old": 16
+        "days_old": 17
       }
     },
     {
@@ -246,7 +246,7 @@
         "total_acres": 1781174.0,
         "story_count": 3,
         "latest_date": "2026-07-30",
-        "days_old": 15
+        "days_old": 16
       }
     },
     {
@@ -265,7 +265,7 @@
         "total_acres": 721144.0,
         "story_count": 1,
         "latest_date": "2026-07-24",
-        "days_old": 21
+        "days_old": 22
       }
     },
     {
@@ -284,7 +284,7 @@
         "total_acres": 39274194.0,
         "story_count": 1,
         "latest_date": "2026-07-17",
-        "days_old": 28
+        "days_old": 29
       }
     },
     {
@@ -303,7 +303,7 @@
         "total_acres": 451.0,
         "story_count": 1,
         "latest_date": "2026-08-11",
-        "days_old": 3
+        "days_old": 4
       }
     },
     {
@@ -322,7 +322,7 @@
         "total_acres": 785097.0,
         "story_count": 1,
         "latest_date": "2026-08-13",
-        "days_old": 1
+        "days_old": 2
       }
     },
     {
@@ -341,7 +341,7 @@
         "total_acres": 1865968.0,
         "story_count": 1,
         "latest_date": "2026-08-13",
-        "days_old": 1
+        "days_old": 2
       }
     },
     {
@@ -360,7 +360,26 @@
         "total_acres": 618.0,
         "story_count": 1,
         "latest_date": "2026-08-13",
-        "days_old": 1
+        "days_old": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.02219,
+          38.88983
+        ]
+      },
+      "properties": {
+        "unit_name": "National Mall",
+        "agency": "NPS",
+        "state_nm": "",
+        "total_acres": 177.0,
+        "story_count": 1,
+        "latest_date": "2026-08-10",
+        "days_old": 5
       }
     }
   ]
