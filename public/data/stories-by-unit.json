@@ -48,7 +48,8 @@
     "s-51bb628f",
     "s-153b6f52",
     "s-f0517571",
-    "s-021a5c76"
+    "s-021a5c76",
+    "s-1c83f9f7"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -72,7 +73,9 @@
     "s-3ac9f1d2",
     "s-d9a891a2",
     "s-9f741831",
-    "s-e048e046"
+    "s-e048e046",
+    "s-bd601c56",
+    "s-ec1f983b"
   ],
   "Clearwater River": [
     "s-0f18e9c6"
@@ -113,7 +116,8 @@
     "s-96609524"
   ],
   "National Mall": [
-    "s-6a9a4916"
+    "s-6a9a4916",
+    "s-bd601c56"
   ],
   "Missouri River": [
     "s-b645bc9c",
@@ -133,5 +137,8 @@
   ],
   "National Elk Refuge": [
     "s-6d49a249"
+  ],
+  "World War II Memorial": [
+    "s-bd601c56"
   ]
 }
