@@ -49,7 +49,8 @@
     "s-153b6f52",
     "s-f0517571",
     "s-021a5c76",
-    "s-1c83f9f7"
+    "s-1c83f9f7",
+    "s-597c3b17"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -65,7 +66,8 @@
   "Fishlake National Forest": [
     "s-b5516e96",
     "s-9de50c21",
-    "s-10b06c77"
+    "s-10b06c77",
+    "s-e23339b3"
   ],
   "Lincoln Memorial": [
     "s-ec261857",
@@ -140,5 +142,8 @@
   ],
   "World War II Memorial": [
     "s-bd601c56"
+  ],
+  "Bob Marshall Wilderness": [
+    "s-2b3656c3"
   ]
 }
