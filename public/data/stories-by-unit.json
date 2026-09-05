@@ -55,7 +55,8 @@
     "s-021a5c76",
     "s-1c83f9f7",
     "s-597c3b17",
-    "s-e049714a"
+    "s-e049714a",
+    "s-1100870b"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -82,7 +83,9 @@
     "s-9f741831",
     "s-e048e046",
     "s-bd601c56",
-    "s-ec1f983b"
+    "s-ec1f983b",
+    "s-163530a8",
+    "s-ab7c4d43"
   ],
   "Clearwater River": [
     "s-0f18e9c6"
@@ -153,5 +156,8 @@
   ],
   "Bob Marshall Wilderness": [
     "s-2b3656c3"
+  ],
+  "Denali National Park": [
+    "s-e19eb20f"
   ]
 }
