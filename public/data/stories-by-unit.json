@@ -35,7 +35,8 @@
     "s-fb1b5118",
     "s-250f1359",
     "s-2fd799e3",
-    "s-be546daa"
+    "s-be546daa",
+    "s-f1a551ac"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -145,7 +146,8 @@
   ],
   "Shoshone National Forest": [
     "s-4d9a0aaa",
-    "s-be546daa"
+    "s-be546daa",
+    "s-f1a551ac"
   ],
   "Black Hills National Forest": [
     "s-9c73fb49"
@@ -171,5 +173,11 @@
   ],
   "Blackfoot River": [
     "s-982e5e67"
+  ],
+  "Kenai National Wildlife Refuge": [
+    "s-204a35a0"
+  ],
+  "Washakie Wilderness": [
+    "s-f1a551ac"
   ]
 }
