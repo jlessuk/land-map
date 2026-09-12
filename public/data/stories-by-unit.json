@@ -36,7 +36,11 @@
     "s-250f1359",
     "s-2fd799e3",
     "s-be546daa",
-    "s-f1a551ac"
+    "s-f1a551ac",
+    "s-31aba0fe",
+    "s-68d01915",
+    "s-47971226",
+    "s-b988a47b"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -179,5 +183,8 @@
   ],
   "Washakie Wilderness": [
     "s-f1a551ac"
+  ],
+  "Organ Pipe Cactus National Monument": [
+    "s-44611ba8"
   ]
 }
