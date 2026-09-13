@@ -40,7 +40,8 @@
     "s-31aba0fe",
     "s-68d01915",
     "s-47971226",
-    "s-b988a47b"
+    "s-b988a47b",
+    "s-d2b41800"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -160,7 +161,8 @@
     "s-c95b283d"
   ],
   "Yosemite National Park": [
-    "s-4ea590d6"
+    "s-4ea590d6",
+    "s-d2b41800"
   ],
   "National Elk Refuge": [
     "s-6d49a249",
@@ -186,5 +188,8 @@
   ],
   "Organ Pipe Cactus National Monument": [
     "s-44611ba8"
+  ],
+  "Joshua Tree National Park": [
+    "s-d2b41800"
   ]
 }
