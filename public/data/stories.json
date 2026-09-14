@@ -1298,5 +1298,29 @@
     "summary": "The Trump administration has reportedly blocked more than 130 planned projects at national parks across the country, putting more than $25 million worth of funding on hold. The Interior Department, which oversees the National Park Service (NPS), “disapproved” of agreements last month for projects at Yellowstone, Yosemite, Zion, Joshua Tree and other parks, The Washington...",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-2414c3e2",
+    "unit_name": "Grand Canyon National Park",
+    "agency": "NPS",
+    "headline": "What will happen to the Grand Canyon as water levels drop?",
+    "source": "High Country News",
+    "url": "https://www.hcn.org/articles/what-will-happen-to-the-grand-canyon-as-water-levels-drop/",
+    "date": "2026-09-14",
+    "summary": "The impacts will reverberate through recreation, river ecology and local tribes. The post What will happen to the Grand Canyon as water levels drop? appeared first on High Country News .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-40dec9f9",
+    "unit_name": "Boundary Waters Canoe Area Wilderness",
+    "agency": "USFS",
+    "headline": "Is Wildfire Risk Increasing in the Midwest?",
+    "source": "Inside Climate News",
+    "url": "https://insideclimatenews.org/news/14092026/midwest-wildfire-risk/",
+    "date": "2026-09-14",
+    "summary": "On the night of July 6, a storm moved over northern Minnesota near the Boundary Waters Canoe Area Wilderness. The boreal forest there, composed of species like balsam fir, spruce and pine, was extremely dry after a flash drought and unusually warm temperatures sapped the trees of their moisture. As the storm blew across the [&#8230;]",
+    "tags": [],
+    "approved": false
   }
 ]
