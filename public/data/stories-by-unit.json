@@ -42,7 +42,11 @@
     "s-47971226",
     "s-b988a47b",
     "s-d2b41800",
-    "s-a1c60312"
+    "s-a1c60312",
+    "s-f261724b",
+    "s-92161e22",
+    "s-740e0e5e",
+    "s-454be890"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -71,7 +75,8 @@
     "s-1100870b",
     "s-92677647",
     "s-631780c9",
-    "s-2414c3e2"
+    "s-2414c3e2",
+    "s-f4c3e158"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -197,5 +202,8 @@
   ],
   "Ironwood Forest National Monument": [
     "s-22ab0dae"
+  ],
+  "Salmon River": [
+    "s-b5c262e6"
   ]
 }
