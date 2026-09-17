@@ -46,7 +46,8 @@
     "s-f261724b",
     "s-92161e22",
     "s-740e0e5e",
-    "s-454be890"
+    "s-454be890",
+    "s-7a21e26f"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -205,5 +206,8 @@
   ],
   "Salmon River": [
     "s-b5c262e6"
+  ],
+  "Canyonlands National Park": [
+    "s-c751dc1c"
   ]
 }
