@@ -1562,5 +1562,41 @@
     "summary": "A sprawling reservoir under construction south of Lake Okeechobee that Gov. Ron DeSantis has characterized as the “crown jewel” of Everglades restoration will not be enough to save Florida’s treasured and troubled river of grass, according to a new report. The report, prepared by Friends of the Everglades, an advocacy group, suggests the Everglades needs [&#8230;]",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-c9248d60",
+    "unit_name": "Bears Ears National Monument",
+    "agency": "BLM",
+    "headline": "After Trump opened Bears Ears land to business, prospectors swooped in",
+    "source": "Grist",
+    "url": "https://grist.org/politics/trump-bears-ears-mining-claims-prospectors-utah/",
+    "date": "2026-09-28",
+    "summary": "",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-f151bab2",
+    "unit_name": "Grand Teton National Park",
+    "agency": "NPS",
+    "headline": "1,289-year-old whitebark pine, oldest on record, found in Grand Teton National Park",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/1289-year-old-whitebark-pine-oldest-on-record-found-in-grand-teton-national-park/",
+    "date": "2026-09-28",
+    "summary": "Beetles killed the tree in 2021. It had been growing since 732 A.D. The post 1,289-year-old whitebark pine, oldest on record, found in Grand Teton National Park appeared first on WyoFile .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-e2d8a701",
+    "unit_name": "Grand Teton National Park",
+    "agency": "NPS",
+    "headline": "Grand Teton National Ballpark? Visitors call it a field of nightmares.",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/grand-teton-national-ballpark-visitors-call-it-a-field-of-nightmares/",
+    "date": "2026-09-27",
+    "summary": "Park visitors greet news of a potential MLB game in front of the Tetons with disbelief. The post Grand Teton National Ballpark? Visitors call it a field of nightmares. appeared first on WyoFile .",
+    "tags": [],
+    "approved": false
   }
 ]
