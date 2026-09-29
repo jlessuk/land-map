@@ -1598,5 +1598,29 @@
     "summary": "Park visitors greet news of a potential MLB game in front of the Tetons with disbelief. The post Grand Teton National Ballpark? Visitors call it a field of nightmares. appeared first on WyoFile .",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-e1e8d357",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Billionaires in the Wilderness",
+    "source": "Mountain Journal",
+    "url": "https://mountainjournal.org/billionaires-in-the-wilderness-looking-to-save-greater-yellowstone/",
+    "date": "2026-09-28",
+    "summary": "Private-sector wealth wants to save Greater Yellowstone. But for whom? The post Billionaires in the Wilderness appeared first on Mountain Journal .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-4051e73a",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Billionaires in the wilderness",
+    "source": "Montana Free Press",
+    "url": "https://montanafreepress.org/2026/09/28/billionaires-quest-to-save-greater-yellowstone/",
+    "date": "2026-09-28",
+    "summary": "Joe Ricketts founded TD Ameritrade and his family owns the Chicago Cubs baseball team. The billionaire also owns the 1,300-acre Jackson Fork Ranch south of Jackson Hole, Wyoming. Ricketts wants to save Greater Yellowstone. But for whom? The post Billionaires in the wilderness appeared first on Montana Free Press .",
+    "tags": [],
+    "approved": false
   }
 ]
