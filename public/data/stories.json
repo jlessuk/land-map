@@ -1634,5 +1634,53 @@
     "summary": "Park visitors greet news of a potential MLB game in front of the Tetons with disbelief. The post Grand Teton National Ballpark? Visitors call it a field of nightmares. appeared first on Mountain Journal .",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-259bc182",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Reconnecting Greater Yellowstone, one fenceline at a time",
+    "source": "Mountain Journal",
+    "url": "https://montanafreepress.org/2026/09/30/reconnecting-greater-yellowstone-one-fence-at-a-time/",
+    "date": "2026-09-30",
+    "summary": "More than 16,000 miles of barbed-wire fence fragment Greater Yellowstone. That fencing keeps elk from jumping over and pronghorn from scooting under, disrupting what can be millennia-old migrations. The post Reconnecting Greater Yellowstone, one fenceline at a time appeared first on Mountain Journal .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-b3cc1184",
+    "unit_name": "Yosemite National Park",
+    "agency": "NPS",
+    "headline": "Abandoned campfire caused Yosemite Dome Fire that killed two pilots",
+    "source": "Wildfire Today",
+    "url": "https://wildfiretoday.com/abandoned-campfire-caused-yosemite-dome-fire-that-killed-two-pilots/",
+    "date": "2026-09-30",
+    "summary": "The Dome Fire that has burned over 5,000 acres and caused the deaths of two pilots in Yosemite National Park was caused by an abandoned campfire, according to fire crews at the scene. Investigators listed the fire&#8217;s cause on Inciweb, but did not release details on how they determined the cause. The fire&#8217;s latest update [&#8230;]",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-640ebf16",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Billionaires in the wilderness",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/billionaires-in-the-wilderness/",
+    "date": "2026-10-01",
+    "summary": "Private-sector wealth wants to save Greater Yellowstone. But for whom? The post Billionaires in the wilderness appeared first on WyoFile .",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-e84afe23",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Billionaire Joe Ricketts resurrects plans for luxury Bondurant resort after ‘Saving Yellowstone’ accolades",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/billionaire-joe-ricketts-resurrects-plans-for-luxury-bondurant-resort-after-saving-yellowstone-accolades/",
+    "date": "2026-09-30",
+    "summary": "New effort to develop “The Confluence\" is one of several recent business moves by the TD Ameritrade founder, who also bought the Rim Station and Timberline Ranch near Merna. The post Billionaire Joe Ricketts resurrects plans for luxury Bondurant resort after ‘Saving Yellowstone’ accolades appeared first on WyoFile .",
+    "tags": [],
+    "approved": false
   }
 ]
