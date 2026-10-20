@@ -2066,5 +2066,29 @@
     "summary": "In Mancos, the gateway to Mesa Verde National Park, business owners survive lean times by sharing services and collaborating on ways to bring people downtown",
     "tags": [],
     "approved": false
+  },
+  {
+    "id": "s-160f353a",
+    "unit_name": "Lincoln Memorial",
+    "agency": "NPS",
+    "headline": "Trump says security cameras installed at Reflecting Pool, threatens to jail future vandals",
+    "source": "The Hill Environment",
+    "url": "https://thehill.com/homenews/administration/6158770-trump-installs-reflecting-pool-cameras/",
+    "date": "2026-10-19",
+    "summary": "President Trump said security cameras have been installed at the Lincoln Memorial Reflecting Pool and warned possible future vandals they would face jail time. “This will be different, but any Vandals that try to prove the point otherwise, will GO TO JAIL! We are watching very closely, and security cameras have been installed. Reports are...",
+    "tags": [],
+    "approved": false
+  },
+  {
+    "id": "s-7aef4fbc",
+    "unit_name": "Yellowstone National Park",
+    "agency": "NPS",
+    "headline": "Yellowstone receives record $105 million gift for infrastructure, conservation, access",
+    "source": "WyoFile",
+    "url": "https://wyofile.com/yellowstone-receives-record-105-million-gift-for-infrastructure-conservation-access/",
+    "date": "2026-10-19",
+    "summary": "Tallgrass, a Blackstone portfolio company that’s building an AI power hub near Cheyenne, said the gift will strengthen the park’s connection to Wyoming residents. The post Yellowstone receives record $105 million gift for infrastructure, conservation, access appeared first on WyoFile .",
+    "tags": [],
+    "approved": false
   }
 ]
