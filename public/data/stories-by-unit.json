@@ -69,7 +69,8 @@
     "s-c62957c2",
     "s-cce9ea84",
     "s-d55c0192",
-    "s-7aef4fbc"
+    "s-7aef4fbc",
+    "s-21c0fa48"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -109,7 +110,8 @@
     "s-66d18142",
     "s-74d9d8c8",
     "s-2d71020a",
-    "s-977fdad4"
+    "s-977fdad4",
+    "s-00dc6fbd"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -152,7 +154,8 @@
     "s-ab7c4d43",
     "s-7bbe8ca5",
     "s-bfb457ea",
-    "s-160f353a"
+    "s-160f353a",
+    "s-5a5851f2"
   ],
   "Clearwater River": [
     "s-0f18e9c6"
@@ -276,5 +279,8 @@
   ],
   "United States Of America": [
     "s-5069bccf"
+  ],
+  "Minidoka National Historic Site": [
+    "s-eb218184"
   ]
 }
