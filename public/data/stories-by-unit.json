@@ -163,7 +163,8 @@
     "s-bfb457ea",
     "s-160f353a",
     "s-5a5851f2",
-    "s-a72268da"
+    "s-a72268da",
+    "s-8130bacf"
   ],
   "Clearwater River": [
     "s-0f18e9c6"
@@ -295,5 +296,8 @@
   ],
   "Los Padres National Forest": [
     "s-24b6ef31"
+  ],
+  "White River National Forest": [
+    "s-931d628b"
   ]
 }
