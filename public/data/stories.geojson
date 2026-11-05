@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generated": "2026-11-04T13:22:51Z",
+  "generated": "2026-11-05T13:36:42Z",
   "features": [
     {
       "type": "Feature",
@@ -18,7 +18,7 @@
         "total_acres": 1660590.0,
         "story_count": 2,
         "latest_date": "2026-08-11",
-        "days_old": 85
+        "days_old": 86
       }
     },
     {
@@ -35,9 +35,9 @@
         "agency": "NPS",
         "state_nm": "",
         "total_acres": 2199453.0,
-        "story_count": 73,
-        "latest_date": "2026-11-02",
-        "days_old": 2
+        "story_count": 74,
+        "latest_date": "2026-11-04",
+        "days_old": 1
       }
     },
     {
@@ -56,7 +56,7 @@
         "total_acres": 1882239.0,
         "story_count": 9,
         "latest_date": "2026-10-16",
-        "days_old": 19
+        "days_old": 20
       }
     },
     {
@@ -75,7 +75,7 @@
         "total_acres": 2093604.0,
         "story_count": 1,
         "latest_date": "2026-04-18",
-        "days_old": 200
+        "days_old": 201
       }
     },
     {
@@ -94,7 +94,7 @@
         "total_acres": 1178156.0,
         "story_count": 26,
         "latest_date": "2026-10-28",
-        "days_old": 7
+        "days_old": 8
       }
     },
     {
@@ -113,7 +113,7 @@
         "total_acres": 23548763.0,
         "story_count": 1,
         "latest_date": "2026-04-27",
-        "days_old": 191
+        "days_old": 192
       }
     },
     {
@@ -132,7 +132,7 @@
         "total_acres": 275925.0,
         "story_count": 13,
         "latest_date": "2026-10-07",
-        "days_old": 28
+        "days_old": 29
       }
     },
     {
@@ -151,7 +151,7 @@
         "total_acres": 1098788.0,
         "story_count": 2,
         "latest_date": "2026-09-14",
-        "days_old": 51
+        "days_old": 52
       }
     },
     {
@@ -170,7 +170,7 @@
         "total_acres": 1455530.0,
         "story_count": 4,
         "latest_date": "2026-09-01",
-        "days_old": 64
+        "days_old": 65
       }
     },
     {
@@ -189,7 +189,7 @@
         "total_acres": 7.0,
         "story_count": 16,
         "latest_date": "2026-11-03",
-        "days_old": 1
+        "days_old": 2
       }
     },
     {
@@ -208,7 +208,7 @@
         "total_acres": 24108.0,
         "story_count": 1,
         "latest_date": "2026-07-28",
-        "days_old": 99
+        "days_old": 100
       }
     },
     {
@@ -227,7 +227,7 @@
         "total_acres": 33211.0,
         "story_count": 2,
         "latest_date": "2026-07-29",
-        "days_old": 98
+        "days_old": 99
       }
     },
     {
@@ -246,7 +246,7 @@
         "total_acres": 1781174.0,
         "story_count": 12,
         "latest_date": "2026-10-27",
-        "days_old": 8
+        "days_old": 9
       }
     },
     {
@@ -265,7 +265,7 @@
         "total_acres": 721144.0,
         "story_count": 2,
         "latest_date": "2026-08-20",
-        "days_old": 76
+        "days_old": 77
       }
     },
     {
@@ -284,7 +284,7 @@
         "total_acres": 39274194.0,
         "story_count": 1,
         "latest_date": "2026-07-17",
-        "days_old": 110
+        "days_old": 111
       }
     },
     {
@@ -303,7 +303,7 @@
         "total_acres": 451.0,
         "story_count": 1,
         "latest_date": "2026-08-11",
-        "days_old": 85
+        "days_old": 86
       }
     },
     {
@@ -322,7 +322,7 @@
         "total_acres": 785097.0,
         "story_count": 7,
         "latest_date": "2026-10-02",
-        "days_old": 33
+        "days_old": 34
       }
     },
     {
@@ -341,7 +341,7 @@
         "total_acres": 1865968.0,
         "story_count": 1,
         "latest_date": "2026-08-13",
-        "days_old": 83
+        "days_old": 84
       }
     },
     {
@@ -360,7 +360,7 @@
         "total_acres": 618.0,
         "story_count": 1,
         "latest_date": "2026-08-13",
-        "days_old": 83
+        "days_old": 84
       }
     },
     {
@@ -379,7 +379,7 @@
         "total_acres": 177.0,
         "story_count": 2,
         "latest_date": "2026-08-31",
-        "days_old": 65
+        "days_old": 66
       }
     },
     {
@@ -398,7 +398,7 @@
         "total_acres": 1055.0,
         "story_count": 2,
         "latest_date": "2026-08-22",
-        "days_old": 74
+        "days_old": 75
       }
     },
     {
@@ -417,7 +417,7 @@
         "total_acres": 2439182.0,
         "story_count": 3,
         "latest_date": "2026-09-10",
-        "days_old": 55
+        "days_old": 56
       }
     },
     {
@@ -436,7 +436,7 @@
         "total_acres": 1251482.0,
         "story_count": 1,
         "latest_date": "2026-08-24",
-        "days_old": 72
+        "days_old": 73
       }
     },
     {
@@ -455,7 +455,7 @@
         "total_acres": 145304.0,
         "story_count": 1,
         "latest_date": "2026-08-27",
-        "days_old": 69
+        "days_old": 70
       }
     },
     {
@@ -474,7 +474,7 @@
         "total_acres": 745259.0,
         "story_count": 6,
         "latest_date": "2026-10-09",
-        "days_old": 26
+        "days_old": 27
       }
     },
     {
@@ -493,7 +493,7 @@
         "total_acres": 49708.0,
         "story_count": 3,
         "latest_date": "2026-09-23",
-        "days_old": 42
+        "days_old": 43
       }
     },
     {
@@ -512,7 +512,7 @@
         "total_acres": 9.0,
         "story_count": 1,
         "latest_date": "2026-08-31",
-        "days_old": 65
+        "days_old": 66
       }
     },
     {
@@ -531,7 +531,7 @@
         "total_acres": 1064092.0,
         "story_count": 2,
         "latest_date": "2026-11-01",
-        "days_old": 3
+        "days_old": 4
       }
     },
     {
@@ -550,7 +550,7 @@
         "total_acres": 4680748.0,
         "story_count": 2,
         "latest_date": "2026-10-15",
-        "days_old": 20
+        "days_old": 21
       }
     },
     {
@@ -569,7 +569,7 @@
         "total_acres": 6057.0,
         "story_count": 1,
         "latest_date": "2026-09-09",
-        "days_old": 56
+        "days_old": 57
       }
     },
     {
@@ -588,7 +588,7 @@
         "total_acres": 3878196.0,
         "story_count": 1,
         "latest_date": "2026-09-10",
-        "days_old": 55
+        "days_old": 56
       }
     },
     {
@@ -607,7 +607,7 @@
         "total_acres": 693933.0,
         "story_count": 1,
         "latest_date": "2026-09-10",
-        "days_old": 55
+        "days_old": 56
       }
     },
     {
@@ -626,7 +626,7 @@
         "total_acres": 329138.0,
         "story_count": 1,
         "latest_date": "2026-09-11",
-        "days_old": 54
+        "days_old": 55
       }
     },
     {
@@ -645,7 +645,7 @@
         "total_acres": 784204.0,
         "story_count": 1,
         "latest_date": "2026-09-12",
-        "days_old": 53
+        "days_old": 54
       }
     },
     {
@@ -664,7 +664,7 @@
         "total_acres": 189865.0,
         "story_count": 1,
         "latest_date": "2026-09-15",
-        "days_old": 50
+        "days_old": 51
       }
     },
     {
@@ -683,7 +683,7 @@
         "total_acres": 15358.0,
         "story_count": 1,
         "latest_date": "2026-09-16",
-        "days_old": 49
+        "days_old": 50
       }
     },
     {
@@ -702,7 +702,7 @@
         "total_acres": 334944.0,
         "story_count": 1,
         "latest_date": "2026-09-16",
-        "days_old": 49
+        "days_old": 50
       }
     },
     {
@@ -721,7 +721,7 @@
         "total_acres": 1423040.0,
         "story_count": 1,
         "latest_date": "2026-09-26",
-        "days_old": 39
+        "days_old": 40
       }
     },
     {
@@ -740,7 +740,7 @@
         "total_acres": 2414171.0,
         "story_count": 1,
         "latest_date": "2026-10-07",
-        "days_old": 28
+        "days_old": 29
       }
     },
     {
@@ -759,7 +759,7 @@
         "total_acres": 53445.0,
         "story_count": 1,
         "latest_date": "2026-10-19",
-        "days_old": 16
+        "days_old": 17
       }
     },
     {
@@ -778,7 +778,7 @@
         "total_acres": 2728.0,
         "story_count": 1,
         "latest_date": "2026-10-20",
-        "days_old": 15
+        "days_old": 16
       }
     },
     {
@@ -797,7 +797,7 @@
         "total_acres": 480.0,
         "story_count": 1,
         "latest_date": "2026-10-21",
-        "days_old": 14
+        "days_old": 15
       }
     },
     {
@@ -816,7 +816,7 @@
         "total_acres": 1774418.0,
         "story_count": 1,
         "latest_date": "2026-10-30",
-        "days_old": 5
+        "days_old": 6
       }
     },
     {
@@ -835,7 +835,7 @@
         "total_acres": 2289637.0,
         "story_count": 1,
         "latest_date": "2026-11-04",
-        "days_old": 0
+        "days_old": 1
       }
     }
   ]
