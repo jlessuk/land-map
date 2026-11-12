@@ -82,3 +82,6 @@ temp/
 .cache/
 
 .claude/.edit-count
+
+# local scratch work
+.scratch/

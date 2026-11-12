@@ -32,7 +32,7 @@ The MVP is a working news layer: readers visit the map, see pins on the land tha
 
 **Land use data** — not started, deferred indefinitely.
 
-**Showing only endangered units (the product).** `buildVisibilityFilter()` in `src/map.js` restricts `padus-fill`/`padus-outline` to units present in `state.storiesByUnit` (units with at least one matched news story). To go back to drawing all 652,827 units, set `SHOW_ALL_UNITS = true` in `src/state.js` — that drops the filter clause (it does not bring back the old news pin/cluster layer). The complete pre-change map is preserved at git tag `all-units-v1` (master as of 2026-11-12). Status: this work lives on the `endangered-only` branch and is not yet merged into `master`, so the live site still runs the old all-units, news-from-git version (see [Live map](#us-public-lands-at-risk) above). Merge plan: seed D1 with reviewed stories first (the Worker's `/stories` is empty today, so merging now would show a blank map), then PR → `master`.
+**Showing only endangered units (the product).** `buildVisibilityFilter()` in `src/map.js` restricts `padus-fill`/`padus-outline` to units present in `state.storiesByUnit` (units with at least one matched news story). To go back to drawing all 652,827 units, set `SHOW_ALL_UNITS = true` in `src/state.js` — that drops the filter clause (it does not bring back the old news pin/cluster layer). The complete pre-change map is preserved at git tag `all-units-v1` (master as of 2026-11-12). Status: this work lives on the `endangered-only` branch and is not yet merged into `master`, so the live site still runs the old all-units, news-from-git version (see [Live map](#us-public-lands-at-risk) above). D1 was seeded on 2026-11-12 with 10 reviewed stories (Yosemite, Bears Ears, Big Bend, Chaco Canyon, Izembek, Arctic Refuge, Shoshone NF, Black Hills NF, Organ Pipe Cactus, Superior NF), so the branch no longer deploys to a blank map. Remaining merge step: PR → `master`.
 
 ---
 
@@ -373,6 +373,7 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 
 ### Next (presentation focus)
 - [ ] **Reframed workflow** (2026-08-13): stories arrive in waves per-issue, not daily — research moved to external Claude Cowork sessions (brief: [`COWORK-BRIEF.md`](COWORK-BRIEF.md)), imported here as finished data. Active work is map UI, not discovery automation.
+- [x] **First reviewed batch in D1** (2026-11-12): 10 stories picked from the old keyword-matched set and approved with hand-written summaries; daily cron disabled (manual dispatch only); `SHOW_ALL_UNITS` flag added in `src/state.js`; old all-units map tagged `all-units-v1`.
 - [ ] Tooling to import Cowork-produced research into D1 (bulk version of what `/approve` does one-at-a-time today)
 - [ ] Mobile layout
 - [ ] Embed code
