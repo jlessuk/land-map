@@ -80,3 +80,5 @@ logs/
 tmp/
 temp/
 .cache/
+
+.claude/.edit-count
