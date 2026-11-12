@@ -7,6 +7,11 @@ export const hidden = new Set(DEFAULT_HIDDEN);
 // See CLAUDE.md for context on why this is currently off.
 export const RISK_LAYER_ENABLED = false;
 
+// false = draw only units that have at least one matched news story (the current product).
+// true  = draw every PAD-US unit, as the old full map did (tagged `all-units-v1` in git).
+// Search "SHOW_ALL_UNITS" for every touch point.
+export const SHOW_ALL_UNITS = false;
+
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,

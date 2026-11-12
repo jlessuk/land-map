@@ -2,7 +2,7 @@
 
 The first centralized news and threat tracker for US federal land. The goal: anyone who hikes, hunts, camps, ranches, or lives near public land should be able to open this map, see what's happening to the land they use, and know exactly who to call or write to do something about it.
 
-**Live map:** https://land-map.pages.dev
+**Live map:** https://land-map-6cd.pages.dev — currently serves `master` (draws all 652,827 units; checked 2026-11-12). The D1 story architecture, review queue and endangered-only filter described below live on the `endangered-only` branch and are **not deployed yet**.
 
 ---
 
@@ -12,7 +12,7 @@ Three questions drive the product:
 
 1. **What's happening to this land?** News articles, in plain language, tell the story better than raw legislation. A story saying "BLM proposes selling 500,000 acres of Utah rangeland" is more useful to most people than reading the bill text. The core of the MVP is surfacing that coverage, matched to the specific polygons on the map.
 
-   **This is deliberately not a big-data engine.** Discovery (searching GDELT + Google News for candidate articles) is automated, but everything after that — reading the article, matching it to a unit, writing the summary — is a manual, human step. Paywalls and bot-detection make full automation unreliable anyway (see [How the news pipeline works](#how-the-news-pipeline-works)); the app's value is in a clear, well-curated presentation of what's actually worth showing, not in processing volume.
+   **This is deliberately not a big-data engine.** Federal land stories don't arrive on a daily drip — they come in waves around a specific issue (a monument boundary fight, a leasing proposal). Research is done externally, in Claude Cowork sessions, matched to specific units and summarized by hand (see [`COWORK-BRIEF.md`](COWORK-BRIEF.md)), then imported here as finished data. The app's value — and where active work goes — is a clear, well-curated presentation of what's actually worth showing, not the plumbing that gathers it.
 
 2. **How threatened is it, and by whom?** Where we can, we connect stories and actions to specific bills, agencies, and legislators — so users have a direct line to accountability, not just awareness.
 
@@ -24,21 +24,21 @@ Three questions drive the product:
 
 The MVP is a working news layer: readers visit the map, see pins on the land that's in the news, click a pin, read the story, and find out who manages that land and who represents them. Everything else is secondary to making that work well.
 
-**Current focus: news pipeline only.** All active work goes toward the discovery queries and the review UI.
+**Current focus: presentation, not pipeline.** Research (finding stories, matching them to a unit, writing the summary) happens externally in Claude Cowork sessions and comes back as finished data — see [`COWORK-BRIEF.md`](COWORK-BRIEF.md) for the brief given to those sessions and the exact data shape expected back. All active work in this repo goes toward the map UI (pins, clusters, popups, info panels) and the tooling to import that research cleanly.
 
-**Data architecture:** story data lives in Cloudflare D1, not in this repo. GitHub holds code only — the pipeline searches for candidate articles and publishes them to D1 as `status='pending'` via the `land-map-upload` Worker. Nothing reaches the live map until a human approves it at `/review.html`. This replaced an earlier design where the pipeline committed generated JSON straight to git and triggered a full Pages rebuild per story — see [How the news pipeline works](#how-the-news-pipeline-works).
+**Data architecture:** story data lives in Cloudflare D1, not in this repo. GitHub holds code only. The `land-map-upload` Worker's `/ingest` and `/approve` endpoints write to D1 as `status='pending'`/`'approved'` respectively. Nothing reaches the live map until a story is approved. The automated discovery pipeline (`fetch_news.py` → `generate_stories.py` → GitHub Actions cron) still works and still feeds `/ingest`, but is no longer the primary way stories arrive — see [How the news pipeline works](#how-the-news-pipeline-works). This replaced an earlier design where the pipeline committed generated JSON straight to git and triggered a full Pages rebuild per story.
 
 **Legislative pipeline — frozen.** Fully built and working, but hidden behind `RISK_LAYER_ENABLED = false`. It turned out to be more complex than it was worth — reading raw bill text to extract land names produces noisy matches for comparatively little value next to plain-language news coverage. No further work is planned; it's parked, not deleted. See [How the legislative pipeline works](#how-the-legislative-pipeline-works) below for what exists if it's ever revisited.
 
 **Land use data** — not started, deferred indefinitely.
 
-**`endangered-only` branch** — experimental fork of the base map. Instead of drawing all 652,827 PAD-US units, `buildVisibilityFilter()` in `src/map.js` restricts `padus-fill`/`padus-outline` to units present in `state.storiesByUnit` (i.e. units with at least one matched news story). Everything else about the news pipeline is unchanged. Not merged into `master`.
+**Showing only endangered units (the product).** `buildVisibilityFilter()` in `src/map.js` restricts `padus-fill`/`padus-outline` to units present in `state.storiesByUnit` (units with at least one matched news story). To go back to drawing all 652,827 units, set `SHOW_ALL_UNITS = true` in `src/state.js` — that drops the filter clause (it does not bring back the old news pin/cluster layer). The complete pre-change map is preserved at git tag `all-units-v1` (master as of 2026-11-12). Status: this work lives on the `endangered-only` branch and is not yet merged into `master`, so the live site still runs the old all-units, news-from-git version (see [Live map](#us-public-lands-at-risk) above). Merge plan: seed D1 with reviewed stories first (the Worker's `/stories` is empty today, so merging now would show a blank map), then PR → `master`.
 
 ---
 
 ## What's on the map now
 
-**Base layer** — PAD-US (USGS) land units, colored by managing agency (BLM, USFS, NPS, FWS, Tribal, etc.). Served as PMTiles from Cloudflare R2. On this branch (`endangered-only`), only units with a matched news story are drawn — see note above; `master` draws all 652,827 units.
+**Base layer** — PAD-US (USGS) land units, colored by managing agency (BLM, USFS, NPS, FWS, Tribal, etc.). Served as PMTiles from Cloudflare R2. By default only units with a matched news story are drawn (`SHOW_ALL_UNITS = false`, see note above). The live site still runs `master`, which draws all 652,827 units.
 
 **At-risk layer** — Units with manually confirmed legislative threats, outlined by severity. The legislative pipeline is partially built but not automated; these were entered by hand.
 
@@ -72,6 +72,9 @@ The MVP is a working news layer: readers visit the map, see pins on the land tha
 ## Repository layout
 
 ```
+COWORK-BRIEF.md             Brief given to Claude Cowork sessions doing story research —
+                             what to gather and the exact data shape to bring back here
+
 src/                        Frontend (Vite + Vanilla JS)
   app.js                    Entry point — boots data, UI, map
   map.js                    MapLibre setup, layers, hover/click handlers
@@ -107,7 +110,7 @@ scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
   build_name_index.py       One-time: build unit-name → agency/bbox lookup index
 
 .github/workflows/
-  news-pipeline.yml         Daily cron: search → publish to D1 → commit search index if changed
+  news-pipeline.yml         News pipeline (manual-only; daily schedule disabled 2026-11-12): search → publish to D1 → commit search index if changed
 
 upload-worker/              Cloudflare Worker — R2 uploads + D1 story API (see below)
   index.js
@@ -173,7 +176,7 @@ scripts\venv\Scripts\python.exe scripts\generate_stories.py
 
 `generate_stories.py` publishes candidates straight to D1 as `status='pending'` (via the Worker's `/ingest` endpoint — needs `UPLOAD_SECRET` in `.env`) and rewrites `public/data/search-index.json` locally. New candidates don't appear on the live map until reviewed. If `search-index.json` changed, commit and push it — that's the only file this pipeline still writes to git.
 
-**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC, then calls the same `/ingest` endpoint. Two one-time setup steps before it can succeed:
+**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` can run this (manual dispatch only — the daily 6 AM UTC schedule is commented out in the workflow while discovery is parked; uncomment `schedule:` to re-enable), then calls the same `/ingest` endpoint. Two one-time setup steps before it can succeed:
 ```
 scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.json unit-name-index.json
 ```
@@ -242,6 +245,8 @@ scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmt
 ---
 
 ## How the news pipeline works
+
+**Secondary path.** This still runs and still works, but the primary way stories arrive now is manual research from Claude Cowork sessions, imported directly — see [`COWORK-BRIEF.md`](COWORK-BRIEF.md) and the note in [MVP definition](#mvp-definition). This section is kept as reference for the automated path, not as the active workflow.
 
 Discovery is automated; everything that turns a candidate into a real story is manual. There is no automated text-matching step — GDELT and Google News RSS only return title/url/date/source, not article bodies, and even if they did, a meaningful share of results are paywalled or bot-blocked from being scraped (see the design notes below). Rather than fight that, a human reads each candidate and decides what it's about.
 
@@ -366,8 +371,9 @@ generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by 
 - [x] **Source-based filtering** (2026-08-10): first real-world test of the query-based discovery surfaced only narrow, bureaucratic-phrasing hits and missed major national stories (Utah monument status fights, Guadalupe Mountains NP border wall construction) because they weren't phrased the way the threat-keyword queries guessed. Replaced 13 threat-keyword queries with one broad land-type query (`national park`/`monument`/`forest`/`refuge`/`public lands`/BLM), originally restricted to 14 mainstream outlets at query time.
 - [x] **Post-filtering, not query-time restriction** (2026-08-13): the query-time restriction above didn't actually work — Google News' `site:` operator silently ignores any other search term when combined (confirmed by testing), so every "mainstream-restricted" query was quietly returning unrestricted, unfiltered results. Also discovered GDELT is unreliable from any cloud/CI environment — its 5-second rate limit is per-IP and shared across every other automated GDELT user on the same cloud provider's IP range, so it fails from GitHub Actions too, not just local testing. Fixed by querying both sources on topic alone and filtering to mainstream outlets in Python afterward, added WSJ + Bloomberg to the outlet list.
 
-### Next (news pipeline only)
-- [ ] Run the fixed pipeline for real and confirm it actually surfaces mainstream-only results this time
+### Next (presentation focus)
+- [ ] **Reframed workflow** (2026-08-13): stories arrive in waves per-issue, not daily — research moved to external Claude Cowork sessions (brief: [`COWORK-BRIEF.md`](COWORK-BRIEF.md)), imported here as finished data. Active work is map UI, not discovery automation.
+- [ ] Tooling to import Cowork-produced research into D1 (bulk version of what `/approve` does one-at-a-time today)
 - [ ] Mobile layout
 - [ ] Embed code
 

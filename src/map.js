@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
-import { state, hidden, RISK_LAYER_ENABLED } from './state.js';
+import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS } from './state.js';
 import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
@@ -30,13 +30,15 @@ const BAD_GEOMETRY_UNITS = [
   "Aleutian Islands Wilderness Area",             // AK — lon_span ~358°
 ];
 
-// endangered-only branch: only draw units that have at least one matched news story.
-// See CLAUDE.md — this is a fork of the full-map view, not a toggle.
+// By default only draw units that have at least one matched news story.
+// SHOW_ALL_UNITS (state.js) = true drops that clause and draws every unit.
 export function buildVisibilityFilter() {
   const filters = [
-    ["!", ["in", ["get", "Unit_Nm"], ["literal", BAD_GEOMETRY_UNITS]]],
-    ["in", ["get", "Unit_Nm"], ["literal", Object.keys(state.storiesByUnit)]]
+    ["!", ["in", ["get", "Unit_Nm"], ["literal", BAD_GEOMETRY_UNITS]]]
   ];
+  if (!SHOW_ALL_UNITS) {
+    filters.push(["in", ["get", "Unit_Nm"], ["literal", Object.keys(state.storiesByUnit)]]);
+  }
   if (hidden.size > 0) {
     const allowedNames = [];
     for (const g of GROUPS) {

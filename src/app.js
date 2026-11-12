@@ -8,9 +8,9 @@ import { initRiskList } from "./risk-list.js";
 import { initNewsPanel } from "./news-panel.js";
 import { initSearch } from "./search.js";
 
-// endangered-only branch: land plots are already filtered to news-covered units
-// (see buildVisibilityFilter in map.js), so the news pin/cluster layer on top
-// of them is redundant. initNewsLayer() is intentionally not called here.
+// Land plots are filtered to news-covered units (see buildVisibilityFilter in
+// map.js; SHOW_ALL_UNITS in state.js turns that off), so the news pin/cluster
+// layer on top of them is redundant. initNewsLayer() is intentionally not called here.
 async function bootstrap() {
   await loadData();
   initUI();
