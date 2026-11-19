@@ -5,10 +5,11 @@ News + threat tracker for US federal land: open the map, see what's happening to
 - **Live:** https://land-map-6cd.pages.dev (Cloudflare Pages, builds `master`)
 - **Agent rules:** `CLAUDE.md` · **File map:** `docs/CODEMAP.md` · **Diagrams:** `docs/architecture.html` · **Research brief:** `COWORK-BRIEF.md`
 
-## Status (as of 2026-11-18)
+## Status (as of 2026-11-19)
 | Area | Label | Notes |
 |---|---|---|
 | Map (endangered-only view) | ACTIVE | Draws only units with an approved story. `SHOW_ALL_UNITS = true` in `src/state.js` draws all 652,827 units (no pins). Full old map: git tag `all-units-v1`. |
+| Topo + 3D terrain style | ACTIVE (branch `topo-terrain`) | Hillshade, contour lines (ft), 3D terrain, paper-toned basemap, agency-colored halo + edge borders. Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
 | Story data (D1 via Worker) | ACTIVE | 10 approved stories. Stories enter via Cowork research → import → approve. |
 | Review page `/review.html` | ACTIVE | Approve/reject pending stories; key = `UPLOAD_SECRET`. |
 | News discovery pipeline | PARKED | `fetch_news.py` → `generate_stories.py` → `/ingest`. GitHub Actions workflow is manual-only (cron commented out). |
@@ -16,7 +17,7 @@ News + threat tracker for US federal land: open the map, see what's happening to
 | Legislative risk layer | FROZEN | `RISK_LAYER_ENABLED = false`. Do not touch. |
 | Land-use data | NOT STARTED | Deferred until news layer is stable. |
 
-**Branches:** `endangered-only` = this work, pushed, PR to `master` pending local preview. `master` = live, old version (all units, stories read from git JSON). Merge conflicts on `public/data/stories*.json` → resolve by deleting those files.
+**Branches:** `topo-terrain` = map styling prototype, branched from `endangered-only`, local only. `endangered-only` = this work, pushed, PR to `master` pending local preview. `master` = live, old version (all units, stories read from git JSON). Merge conflicts on `public/data/stories*.json` → resolve by deleting those files.
 
 ## Live stories (D1, approved)
 | Unit | Agency | Date | Issue |
@@ -43,6 +44,7 @@ Cowork research ─┐                       (PARKED) GitHub Actions / run_news.
                                                              │
   R2 `land-map-data`: pad-us-national.pmtiles (z4–14) ──► Map (Vite + MapLibre, Pages)
   OpenFreeMap basemap ───────────────────────────────────►
+  AWS Terrain Tiles (DEM) → maplibre-contour → terrain, hillshade, contours ►
 ```
 
 ## Files
@@ -52,9 +54,9 @@ Cowork research ─┐                       (PARKED) GitHub Actions / run_news.
 | `review.html` | ACTIVE | Review page entry (no map libs) |
 | `vite.config.js` | ACTIVE | Builds both pages |
 | `src/app.js` | ACTIVE | Entry: loadData → UI → news panel → map → search |
-| `src/state.js` | ACTIVE | Shared state + flags `SHOW_ALL_UNITS`, `RISK_LAYER_ENABLED` |
+| `src/state.js` | ACTIVE | Shared state + flags `SHOW_ALL_UNITS`, `TERRAIN_ENABLED`, `RISK_LAYER_ENABLED` |
 | `src/data.js` | ACTIVE | Fetches `units-wy.json` + `/stories`; agency colors/labels |
-| `src/map.js` | ACTIVE | MapLibre + PMTiles layers, visibility filter, hover/click |
+| `src/map.js` | ACTIVE | MapLibre + PMTiles layers, terrain/hillshade/contours, auto-tilt, visibility filter, hover/click |
 | `src/ui.js` | ACTIVE | Info panel, legend, tooltip (contains FROZEN flag branches) |
 | `src/search.js` | ACTIVE | Unit search over `search-index.json` |
 | `src/news-panel.js` | ACTIVE | "In the News" feed panel |
@@ -130,12 +132,12 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 **Next (presentation focus):**
 - [ ] Merge `endangered-only` → `master` after local preview
 - [ ] `scripts/import_cowork.py`: validate + dedupe + approve a Cowork batch
-- [ ] Map aesthetics: terrain/3D, better basemap, boundary styling
+- [ ] Map aesthetics: topo + 3D terrain prototype built on `topo-terrain` (2026-11-19) — review on localhost, then merge
 - [ ] Small units visible at national zoom (pins or min-size markers)
 - [ ] Unit descriptions beyond Wyoming
 - [ ] Mobile layout · embed code
 
-**Later:** edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
+**Later:** `npm audit` shows 6 pre-existing advisories (maplibre-gl ≤6.4 critical; vite/esbuild/postcss; pmtiles→fflate) — fixing maplibre-gl means a major upgrade to v6 · edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
 
 ## Infrastructure
 | Service | Use | Free tier |
@@ -146,4 +148,5 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 | Cloudflare Worker `land-map-upload` | story API, R2 uploads | free plan |
 | GitHub Actions | parked discovery runner | free (public repo) |
 | OpenFreeMap | basemap tiles | free, no key |
+| AWS Terrain Tiles (`elevation-tiles-prod`, terrarium) | elevation for terrain, hillshade, contours | free open data, no key |
 | Congress.gov API | FROZEN pipeline | free key |

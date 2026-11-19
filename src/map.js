@@ -1,6 +1,7 @@
 import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
-import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS } from './state.js';
+import mlcontour from 'maplibre-contour';
+import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED } from './state.js';
 import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
@@ -8,6 +9,22 @@ let map;
 let hoverTimer = null;
 
 export function getMap() { return map; }
+
+// ── Topo + 3D terrain (TERRAIN_ENABLED) ──────────────────────────────────────
+// One free, keyless elevation source (AWS Terrain Tiles, terrarium encoding)
+// feeds 3D terrain, hillshade and contour lines through maplibre-contour's
+// shared cache, so each DEM tile is downloaded once.
+const DEM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const TILT_ZOOM = 9;     // zoomed in past this → tilt into 3D
+const FLAT_ZOOM = 7;     // zoomed out past this → back to flat
+const TILT_PITCH = 55;
+let demSource = null;
+
+// Darken a hex color (#rrggbb) by factor f (0–1).
+function darken(hex, f = 0.45) {
+  const c = i => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, "0");
+  return `#${c(1)}${c(3)}${c(5)}`;
+}
 
 // Layers that should suppress the "click empty space → close panel" behavior.
 // news.js pushes its layer IDs here after they're created.
@@ -51,20 +68,21 @@ export function buildVisibilityFilter() {
 }
 
 function buildOpacityExpr() {
-  if (!state.hoveredAgency) return 0.75;
+  // Light tint so hillshade and contours read through the unit.
+  if (!state.hoveredAgency) return 0.35;
   return [
     "case",
-    ["==", ["get", "Mang_Name"], state.hoveredAgency], 0.85,
-    0.15  // dim non-hovered agencies, still visible
+    ["==", ["get", "Mang_Name"], state.hoveredAgency], 0.5,
+    0.08  // dim non-hovered agencies, still visible
   ];
 }
 
 function buildOutlineOpacityExpr() {
-  if (!state.hoveredAgency) return 0.3;
+  if (!state.hoveredAgency) return 0.9;
   return [
     "case",
-    ["==", ["get", "Mang_Name"], state.hoveredAgency], 0.7,
-    0.05
+    ["==", ["get", "Mang_Name"], state.hoveredAgency], 1,
+    0.15
   ];
 }
 
@@ -73,6 +91,7 @@ export function applyVisibility() {
   const f = buildVisibilityFilter();
   map.setFilter("padus-fill", f);
   map.setFilter("padus-outline", f);
+  if (map.getLayer("padus-halo")) map.setFilter("padus-halo", f);
 
   const riskVis = state.showRiskLayer ? "visible" : "none";
   for (const id of ["padus-risk-blob", "padus-exact-risk-fill", "padus-exact-risk-border", "padus-fws-selected"]) {
@@ -118,22 +137,13 @@ export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = nu
   if (!map || !map.getLayer("padus-fws-selected")) return;
   map.setFilter("padus-fws-selected", ["==", ["get", "Unit_Nm"], unitName || ""]);
 
-  // Darken a hex color so it stands out against the semi-transparent fill beneath it
-  function dk(hex, f = 0.45) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    const c = v => Math.round(v * f).toString(16).padStart(2, "0");
-    return `#${c(r)}${c(g)}${c(b)}`;
-  }
-
   // Risk border colors (vivid saturated) → darken for visibility
   const rlStr = riskLevel ? String(riskLevel) : null;
   const RISK_BORDER = { "1": "#C88A20", "2": "#C07010", "3": "#B05000", "4": "#992200", "5": "#880000",
                         "Administrative": "#2A5A80", "Baseline": "#666666" };
   // Agency colors → darkened 55%
   const baseColor = (agencyCode && agencyColors[agencyCode]) ? agencyColors[agencyCode] : "#888888";
-  let color = dk(baseColor, 0.55);
+  let color = darken(baseColor, 0.55);
   if (rlStr && RISK_BORDER[rlStr]) color = RISK_BORDER[rlStr];
 
   map.setPaintProperty("padus-fws-selected", "line-color", color);
@@ -153,10 +163,103 @@ function clearHover() {
 
 export function flyToUnit(bounds, options = {}) {
   if (!map || !bounds || bounds.length < 4) return;
-  map.fitBounds(
-    [[bounds[0], bounds[1]], [bounds[2], bounds[3]]],
-    { padding: 80, maxZoom: 11, ...options }
-  );
+  const box = [[bounds[0], bounds[1]], [bounds[2], bounds[3]]];
+  const fit = { padding: 80, maxZoom: 11, ...options };
+  if (!TERRAIN_ENABLED) { map.fitBounds(box, fit); return; }
+  // Fly in and tilt into 3D once zoomed past TILT_ZOOM; stay flat for huge units.
+  const cam = map.cameraForBounds(box, fit);
+  if (!cam) return;
+  map.flyTo({ ...cam, pitch: cam.zoom >= TILT_ZOOM ? TILT_PITCH : 0, essential: true });
+}
+
+// Flat at national zoom, tilted when zoomed in. Only acts when crossing a
+// threshold, so a pitch the user sets by hand is left alone in between.
+function autoTilt() {
+  const z = map.getZoom();
+  if (z >= TILT_ZOOM && map.getPitch() < 5) map.easeTo({ pitch: TILT_PITCH, duration: 800 });
+  else if (z < FLAT_ZOOM && map.getPitch() > 0) map.easeTo({ pitch: 0, bearing: 0, duration: 800 });
+}
+
+// Calmer, paper-toned basemap: muted water, quieter roads, and (with terrain on)
+// no baked-in relief raster, since live hillshade replaces it.
+function calmBasemap(map) {
+  for (const layer of map.getStyle().layers) {
+    const src = layer["source-layer"];
+    if (src === "water" && layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", "#c6d6d8");
+    if (src === "waterway" && layer.type === "line") map.setPaintProperty(layer.id, "line-color", "#a9c2c7");
+    if (src === "transportation" && layer.type === "line") map.setPaintProperty(layer.id, "line-opacity", 0.55);
+  }
+  if (TERRAIN_ENABLED && map.getLayer("natural_earth")) map.removeLayer("natural_earth");
+}
+
+// Terrain, hillshade and sky. Hillshade sits under roads so they stay legible.
+function addTerrain(map) {
+  const dem = { type: "raster-dem", tiles: [demSource.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13 };
+  map.addSource("terrain-dem", dem);
+  map.addSource("hillshade-dem", dem);
+  const roads = map.getStyle().layers.find(l => l["source-layer"] === "transportation");
+  map.addLayer({
+    id: "hillshade",
+    type: "hillshade",
+    source: "hillshade-dem",
+    paint: {
+      "hillshade-exaggeration": 0.4,
+      "hillshade-shadow-color": "#473b2a",
+      "hillshade-highlight-color": "#fffaf0",
+      "hillshade-accent-color": "#5c4d38"
+    }
+  }, roads ? roads.id : undefined);
+  map.setTerrain({ source: "terrain-dem", exaggeration: 1.25 });
+  map.setSky({
+    "sky-color": "#c9dbe6",
+    "horizon-color": "#efe7d6",
+    "fog-color": "#efe7d6",
+    "sky-horizon-blend": 0.5,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.4
+  });
+}
+
+// Contour lines in feet, denser as you zoom in; index lines get elevation labels.
+function addContours(map) {
+  map.addSource("contours", {
+    type: "vector",
+    tiles: [demSource.contourProtocolUrl({
+      multiplier: 3.28084,
+      thresholds: { 9: [500, 2000], 10: [200, 1000], 11: [200, 1000], 12: [100, 500], 13: [100, 500], 14: [50, 200], 15: [20, 100] },
+      elevationKey: "ele",
+      levelKey: "level",
+      contourLayer: "contours"
+    })],
+    maxzoom: 15
+  });
+  map.addLayer({
+    id: "contour-lines",
+    type: "line",
+    source: "contours",
+    "source-layer": "contours",
+    minzoom: 9,
+    paint: {
+      "line-color": "#8b7355",
+      "line-opacity": ["match", ["get", "level"], 1, 0.45, 0.22],
+      "line-width": ["match", ["get", "level"], 1, 1, 0.6]
+    }
+  });
+  map.addLayer({
+    id: "contour-labels",
+    type: "symbol",
+    source: "contours",
+    "source-layer": "contours",
+    minzoom: 12,
+    filter: ["==", ["get", "level"], 1],
+    layout: {
+      "symbol-placement": "line",
+      "text-field": ["concat", ["number-format", ["get", "ele"], {}], "'"],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": 10
+    },
+    paint: { "text-color": "#7a6446", "text-halo-color": "#f2e9d8", "text-halo-width": 1.2 }
+  });
 }
 
 // Liberty style layer IDs that color land by class (forest, park, wetland,
@@ -192,6 +295,10 @@ function stripBasemapLandColor(map) {
 export function initMap() {
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tile);
+  if (TERRAIN_ENABLED) {
+    demSource = new mlcontour.DemSource({ url: DEM_URL, encoding: "terrarium", maxzoom: 13, worker: true });
+    demSource.setupMaplibre(maplibregl);
+  }
 
   map = new maplibregl.Map({
     container: "map",
@@ -220,6 +327,14 @@ export function initMap() {
 
   map.on("load", () => {
     stripBasemapLandColor(map);
+    calmBasemap(map);
+    if (TERRAIN_ENABLED) {
+      addTerrain(map);
+      map.on("zoomend", autoTilt);
+    }
+
+    // Agency color per unit, shared by the fill and its halo.
+    const agencyColorExpr = ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flat(), "#CCCCCC"];
 
     map.addSource("padus", {
       type: "vector",
@@ -237,15 +352,25 @@ export function initMap() {
         "fill-sort-key": ["*", -1, ["coalesce", ["get", "GIS_Acres"], 0]]
       },
       paint: {
-        "fill-color": [
-          "match", ["get", "Mang_Name"],
-          ...Object.entries(agencyColors).flat(),
-          "#CCCCCC"
-        ],
+        "fill-color": agencyColorExpr,
         // 0.75: basemap shows through, same-agency subdivisions stack to a
         // naturally richer shade (readable as 'designation within'), and
         // cross-agency overlaps are dominated by the smaller parcel on top.
         "fill-opacity": 0.75
+      }
+    });
+
+    // Soft halo + crisp edge in the unit's agency color (darkened for the edge).
+    map.addLayer({
+      id: "padus-halo",
+      type: "line",
+      source: "padus",
+      "source-layer": "padus",
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": agencyColorExpr,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2, 8, 5, 12, 9],
+        "line-opacity": 0.25
       }
     });
 
@@ -254,12 +379,15 @@ export function initMap() {
       type: "line",
       source: "padus",
       "source-layer": "padus",
+      layout: { "line-join": "round" },
       paint: {
-        "line-color": "#00000040",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0, 12, 0.5],
-        "line-opacity": 0.3
+        "line-color": ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 8, 1.2, 12, 2],
+        "line-opacity": 0.9
       }
     });
+
+    if (TERRAIN_ENABLED) addContours(map);
 
     // ── Agency colors (same palette as padus-fill) ────────────────────────────
     const RISK_COLORS = {

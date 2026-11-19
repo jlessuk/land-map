@@ -12,6 +12,11 @@ export const RISK_LAYER_ENABLED = false;
 // Search "SHOW_ALL_UNITS" for every touch point.
 export const SHOW_ALL_UNITS = false;
 
+// true  = topo + 3D look: terrain, hillshade, contours, tilt when zoomed in (AWS Terrain Tiles, no key).
+// false = flat 2D map without terrain, hillshade or contours.
+// Search "TERRAIN_ENABLED" for every touch point.
+export const TERRAIN_ENABLED = true;
+
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
