@@ -17,6 +17,11 @@ export const SHOW_ALL_UNITS = false;
 // Search "TERRAIN_ENABLED" for every touch point.
 export const TERRAIN_ENABLED = true;
 
+// true  = USGS National Map satellite imagery (public domain, no key, US only) under roads and labels.
+// false = paper-toned topo basemap with hillshade.
+// Search "SATELLITE_ENABLED" for every touch point.
+export const SATELLITE_ENABLED = true;
+
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,

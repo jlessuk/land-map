@@ -1,7 +1,7 @@
 import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
 import mlcontour from 'maplibre-contour';
-import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED } from './state.js';
+import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED, SATELLITE_ENABLED } from './state.js';
 import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
@@ -19,6 +19,11 @@ const TILT_ZOOM = 9;     // zoomed in past this → tilt into 3D
 const FLAT_ZOOM = 7;     // zoomed out past this → back to flat
 const TILT_PITCH = 55;
 let demSource = null;
+
+// USGS National Map orthoimagery: public domain, no key, CORS-enabled, US coverage only.
+const SATELLITE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+// Unit tint: lighter over imagery so the ground shows through.
+const FILL_OPACITY = SATELLITE_ENABLED ? 0.18 : 0.35;
 
 // Darken a hex color (#rrggbb) by factor f (0–1).
 function darken(hex, f = 0.45) {
@@ -69,10 +74,10 @@ export function buildVisibilityFilter() {
 
 function buildOpacityExpr() {
   // Light tint so hillshade and contours read through the unit.
-  if (!state.hoveredAgency) return 0.35;
+  if (!state.hoveredAgency) return FILL_OPACITY;
   return [
     "case",
-    ["==", ["get", "Mang_Name"], state.hoveredAgency], 0.5,
+    ["==", ["get", "Mang_Name"], state.hoveredAgency], FILL_OPACITY + 0.15,
     0.08  // dim non-hovered agencies, still visible
   ];
 }
@@ -161,15 +166,15 @@ function clearHover() {
   map.getCanvas().style.cursor = "";
 }
 
-export function flyToUnit(bounds, options = {}) {
+// zoomInOnly: skip the move if the unit already fits at the current zoom
+// (clicking a unit while zoomed into part of it shouldn't zoom back out).
+export function flyToUnit(bounds, { zoomInOnly = false, ...options } = {}) {
   if (!map || !bounds || bounds.length < 4) return;
-  const box = [[bounds[0], bounds[1]], [bounds[2], bounds[3]]];
-  const fit = { padding: 80, maxZoom: 11, ...options };
-  if (!TERRAIN_ENABLED) { map.fitBounds(box, fit); return; }
-  // Fly in and tilt into 3D once zoomed past TILT_ZOOM; stay flat for huge units.
-  const cam = map.cameraForBounds(box, fit);
-  if (!cam) return;
-  map.flyTo({ ...cam, pitch: cam.zoom >= TILT_ZOOM ? TILT_PITCH : 0, essential: true });
+  const cam = map.cameraForBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding: 80, maxZoom: 11, ...options });
+  if (!cam || (zoomInOnly && cam.zoom <= map.getZoom() + 0.25)) return;
+  // Tilt into 3D once zoomed past TILT_ZOOM; stay flat for huge units.
+  const pitch = TERRAIN_ENABLED && cam.zoom >= TILT_ZOOM ? TILT_PITCH : 0;
+  map.flyTo({ ...cam, pitch, essential: true });
 }
 
 // Flat at national zoom, tilted when zoomed in. Only acts when crossing a
@@ -192,10 +197,34 @@ function calmBasemap(map) {
   if (TERRAIN_ENABLED && map.getLayer("natural_earth")) map.removeLayer("natural_earth");
 }
 
-// Terrain, hillshade and sky. Hillshade sits under roads so they stay legible.
+// Satellite imagery, placed under roads and labels (hybrid look).
+function addSatellite(map) {
+  const roads = map.getStyle().layers.find(l => l["source-layer"] === "transportation");
+  map.addSource("satellite", {
+    type: "raster",
+    tiles: [SATELLITE_URL],
+    tileSize: 256,
+    maxzoom: 17,
+    attribution: "Imagery: USGS The National Map, USDA"
+  });
+  map.addLayer({ id: "satellite", type: "raster", source: "satellite" }, roads ? roads.id : undefined);
+}
+
+// Terrain, hillshade and sky. Hillshade sits under roads so they stay legible;
+// it's skipped over satellite imagery, which already has real shadows.
 function addTerrain(map) {
   const dem = { type: "raster-dem", tiles: [demSource.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13 };
   map.addSource("terrain-dem", dem);
+  map.setTerrain({ source: "terrain-dem", exaggeration: 1.25 });
+  map.setSky({
+    "sky-color": "#c9dbe6",
+    "horizon-color": "#efe7d6",
+    "fog-color": "#efe7d6",
+    "sky-horizon-blend": 0.5,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.4
+  });
+  if (SATELLITE_ENABLED) return;
   map.addSource("hillshade-dem", dem);
   const roads = map.getStyle().layers.find(l => l["source-layer"] === "transportation");
   map.addLayer({
@@ -209,15 +238,6 @@ function addTerrain(map) {
       "hillshade-accent-color": "#5c4d38"
     }
   }, roads ? roads.id : undefined);
-  map.setTerrain({ source: "terrain-dem", exaggeration: 1.25 });
-  map.setSky({
-    "sky-color": "#c9dbe6",
-    "horizon-color": "#efe7d6",
-    "fog-color": "#efe7d6",
-    "sky-horizon-blend": 0.5,
-    "horizon-fog-blend": 0.6,
-    "fog-ground-blend": 0.4
-  });
 }
 
 // Contour lines in feet, denser as you zoom in; index lines get elevation labels.
@@ -240,7 +260,7 @@ function addContours(map) {
     "source-layer": "contours",
     minzoom: 9,
     paint: {
-      "line-color": "#8b7355",
+      "line-color": SATELLITE_ENABLED ? "#f3ead8" : "#8b7355",
       "line-opacity": ["match", ["get", "level"], 1, 0.45, 0.22],
       "line-width": ["match", ["get", "level"], 1, 1, 0.6]
     }
@@ -258,7 +278,9 @@ function addContours(map) {
       "text-font": ["Noto Sans Regular"],
       "text-size": 10
     },
-    paint: { "text-color": "#7a6446", "text-halo-color": "#f2e9d8", "text-halo-width": 1.2 }
+    paint: SATELLITE_ENABLED
+      ? { "text-color": "#f3ead8", "text-halo-color": "#2b2a24", "text-halo-width": 1.2 }
+      : { "text-color": "#7a6446", "text-halo-color": "#f2e9d8", "text-halo-width": 1.2 }
   });
 }
 
@@ -328,6 +350,7 @@ export function initMap() {
   map.on("load", () => {
     stripBasemapLandColor(map);
     calmBasemap(map);
+    if (SATELLITE_ENABLED) addSatellite(map);
     if (TERRAIN_ENABLED) {
       addTerrain(map);
       map.on("zoomend", autoTilt);
@@ -360,7 +383,7 @@ export function initMap() {
       }
     });
 
-    // Soft halo + crisp edge in the unit's agency color (darkened for the edge).
+    // Soft halo + crisp edge in the unit's agency color (edge darkened on paper, bright on imagery).
     map.addLayer({
       id: "padus-halo",
       type: "line",
@@ -381,7 +404,8 @@ export function initMap() {
       "source-layer": "padus",
       layout: { "line-join": "round" },
       paint: {
-        "line-color": ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"],
+        "line-color": SATELLITE_ENABLED ? agencyColorExpr
+          : ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"],
         "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 8, 1.2, 12, 2],
         "line-opacity": 0.9
       }
@@ -704,6 +728,10 @@ export function initMap() {
         : [];
       let riskProps = riskHits.length ? riskHits[0].properties : null;
       openInfoPanel(primaryProps, parentProps, riskProps);
+
+      // Zoom to the clicked unit using its story bounds (none in SHOW_ALL_UNITS mode for units without stories).
+      const ids = state.storiesByUnit[primaryProps.Unit_Nm];
+      if (ids) flyToUnit(state.storiesData[ids[0]].bounds, { zoomInOnly: true });
     });
 
     // Click on at-risk blob when the underlying padus-fill is hidden (all agencies unchecked).

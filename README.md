@@ -9,7 +9,7 @@ News + threat tracker for US federal land: open the map, see what's happening to
 | Area | Label | Notes |
 |---|---|---|
 | Map (endangered-only view) | ACTIVE | Draws only units with an approved story. `SHOW_ALL_UNITS = true` in `src/state.js` draws all 652,827 units (no pins). Full old map: git tag `all-units-v1`. |
-| Topo + 3D terrain style | ACTIVE (branch `topo-terrain`) | Hillshade, contour lines (ft), 3D terrain, paper-toned basemap, agency-colored halo + edge borders. Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
+| Satellite + 3D terrain style | ACTIVE (branch `topo-terrain`) | USGS National Map imagery (public domain, no key, US only) under OpenFreeMap roads/labels; `SATELLITE_ENABLED = false` in `src/state.js` switches to the paper-toned topo basemap with hillshade. Contour lines (ft), 3D terrain, agency-colored halo + edge borders. Clicking a unit flies to it (zoom-in only). Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
 | Story data (D1 via Worker) | ACTIVE | 10 approved stories. Stories enter via Cowork research → import → approve. |
 | Review page `/review.html` | ACTIVE | Approve/reject pending stories; key = `UPLOAD_SECRET`. |
 | News discovery pipeline | PARKED | `fetch_news.py` → `generate_stories.py` → `/ingest`. GitHub Actions workflow is manual-only (cron commented out). |
@@ -43,7 +43,8 @@ Cowork research ─┐                       (PARKED) GitHub Actions / run_news.
   Worker `land-map-upload` + D1 `land-map-stories` ── GET /stories (public, approved only)
                                                              │
   R2 `land-map-data`: pad-us-national.pmtiles (z4–14) ──► Map (Vite + MapLibre, Pages)
-  OpenFreeMap basemap ───────────────────────────────────►
+  OpenFreeMap basemap (roads, labels) ───────────────────►
+  USGS National Map imagery (satellite) ─────────────────►
   AWS Terrain Tiles (DEM) → maplibre-contour → terrain, hillshade, contours ►
 ```
 
@@ -54,9 +55,9 @@ Cowork research ─┐                       (PARKED) GitHub Actions / run_news.
 | `review.html` | ACTIVE | Review page entry (no map libs) |
 | `vite.config.js` | ACTIVE | Builds both pages |
 | `src/app.js` | ACTIVE | Entry: loadData → UI → news panel → map → search |
-| `src/state.js` | ACTIVE | Shared state + flags `SHOW_ALL_UNITS`, `TERRAIN_ENABLED`, `RISK_LAYER_ENABLED` |
+| `src/state.js` | ACTIVE | Shared state + flags `SHOW_ALL_UNITS`, `TERRAIN_ENABLED`, `SATELLITE_ENABLED`, `RISK_LAYER_ENABLED` |
 | `src/data.js` | ACTIVE | Fetches `units-wy.json` + `/stories`; agency colors/labels |
-| `src/map.js` | ACTIVE | MapLibre + PMTiles layers, terrain/hillshade/contours, auto-tilt, visibility filter, hover/click |
+| `src/map.js` | ACTIVE | MapLibre + PMTiles layers, satellite/terrain/hillshade/contours, auto-tilt, click-to-zoom, visibility filter, hover/click |
 | `src/ui.js` | ACTIVE | Info panel, legend, tooltip (contains FROZEN flag branches) |
 | `src/search.js` | ACTIVE | Unit search over `search-index.json` |
 | `src/news-panel.js` | ACTIVE | "In the News" feed panel |
@@ -132,7 +133,7 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 **Next (presentation focus):**
 - [ ] Merge `endangered-only` → `master` after local preview
 - [ ] `scripts/import_cowork.py`: validate + dedupe + approve a Cowork batch
-- [ ] Map aesthetics: topo + 3D terrain prototype built on `topo-terrain` (2026-11-19) — review on localhost, then merge
+- [ ] Map aesthetics: satellite + 3D terrain + contours + click-to-zoom on `topo-terrain` (2026-11-19) — review on localhost, then merge
 - [ ] Small units visible at national zoom (pins or min-size markers)
 - [ ] Unit descriptions beyond Wyoming
 - [ ] Mobile layout · embed code
@@ -147,6 +148,7 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 | Cloudflare D1 `land-map-stories` | stories + review queue | 5 GB, 5M rows read/day |
 | Cloudflare Worker `land-map-upload` | story API, R2 uploads | free plan |
 | GitHub Actions | parked discovery runner | free (public repo) |
-| OpenFreeMap | basemap tiles | free, no key |
+| OpenFreeMap | basemap tiles (roads, labels) | free, no key |
+| USGS National Map `USGSImageryOnly` | satellite imagery | public domain, no key, US only |
 | AWS Terrain Tiles (`elevation-tiles-prod`, terrarium) | elevation for terrain, hillshade, contours | free open data, no key |
 | Congress.gov API | FROZEN pipeline | free key |
