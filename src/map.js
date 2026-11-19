@@ -6,7 +6,6 @@ import { GROUPS, findParentUnit, agencyColors } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
 let map;
-let hoverTimer = null;
 
 export function getMap() { return map; }
 
@@ -74,24 +73,8 @@ export function buildVisibilityFilter() {
   return ["all", ...filters];
 }
 
-function buildOpacityExpr() {
-  // Light tint so hillshade and contours read through the unit.
-  if (!state.hoveredAgency) return FILL_OPACITY;
-  return [
-    "case",
-    ["==", ["get", "Mang_Name"], state.hoveredAgency], FILL_OPACITY + 0.15,
-    0.08  // dim non-hovered agencies, still visible
-  ];
-}
-
-function buildOutlineOpacityExpr() {
-  if (!state.hoveredAgency) return 0.9;
-  return [
-    "case",
-    ["==", ["get", "Mang_Name"], state.hoveredAgency], 1,
-    0.15
-  ];
-}
+// True for the unit under the cursor (feature-state set by setHoveredUnit).
+const HOVERED = ["boolean", ["feature-state", "hover"], false];
 
 export function applyVisibility() {
   if (!map || !map.getLayer("padus-fill")) return;
@@ -136,10 +119,14 @@ function updateModeBanner() {
   }
 }
 
-export function applyHover() {
-  if (!map || !map.getLayer("padus-fill")) return;
-  map.setPaintProperty("padus-fill", "fill-opacity", buildOpacityExpr());
-  map.setPaintProperty("padus-outline", "line-opacity", buildOutlineOpacityExpr());
+// Highlight one unit (all its parts share Unit_Nm, promoted to the feature id).
+// feature-state only repaints; setFilter / setPaintProperty would re-tile.
+function setHoveredUnit(unit) {
+  if (unit === state.hoveredUnit) return;
+  if (state.hoveredUnit) map.setFeatureState({ source: "padus", sourceLayer: "padus", id: state.hoveredUnit }, { hover: false });
+  if (unit) map.setFeatureState({ source: "padus", sourceLayer: "padus", id: unit }, { hover: true });
+  state.hoveredUnit = unit;
+  map.getCanvas().style.cursor = unit ? "pointer" : "";
 }
 
 export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = null) {
@@ -166,8 +153,6 @@ function clearHover() {
     state.rowsByName[state.hoveredAgency].classList.remove("hovered");
   }
   state.hoveredAgency = null;
-  applyHover();
-  map.getCanvas().style.cursor = "";
 }
 
 // With terrain on, always lands at least at TILT_ZOOM, tilted — big units are
@@ -391,7 +376,8 @@ export function initMap() {
 
     map.addSource("padus", {
       type: "vector",
-      url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-national.pmtiles"
+      url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-national.pmtiles",
+      promoteId: "Unit_Nm"   // feature id for hover feature-state
     });
 
     map.addLayer({
@@ -406,10 +392,8 @@ export function initMap() {
       },
       paint: {
         "fill-color": agencyColorExpr,
-        // 0.75: basemap shows through, same-agency subdivisions stack to a
-        // naturally richer shade (readable as 'designation within'), and
-        // cross-agency overlaps are dominated by the smaller parcel on top.
-        "fill-opacity": 0.75
+        // Light tint so imagery/hillshade reads through; hovered unit a bit stronger.
+        "fill-opacity": ["case", HOVERED, FILL_OPACITY + 0.2, FILL_OPACITY]
       }
     });
 
@@ -434,10 +418,14 @@ export function initMap() {
       "source-layer": "padus",
       layout: { "line-join": "round" },
       paint: {
-        "line-color": SATELLITE_ENABLED ? agencyColorExpr
-          : ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 8, 1.2, 12, 2],
-        "line-opacity": 0.9
+        "line-color": ["case", HOVERED, "#ffffff",
+          SATELLITE_ENABLED ? agencyColorExpr
+            : ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"]],
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          4, ["case", HOVERED, 2, 0.6],
+          8, ["case", HOVERED, 2.5, 1.2],
+          12, ["case", HOVERED, 3.5, 2]],
+        "line-opacity": ["case", HOVERED, 1, 0.9]
       }
     });
 
@@ -571,15 +559,6 @@ export function initMap() {
     });
 
     map.addLayer({
-      id: "padus-fws-hover",
-      type: "line",
-      source: "padus",
-      "source-layer": "padus",
-      filter: ["==", ["get", "Unit_Nm"], ""],
-      paint: { "line-color": "#ffffff", "line-width": 2, "line-opacity": 0.9 }
-    });
-
-    map.addLayer({
       id: "padus-fws-selected",
       type: "line",
       source: "padus",
@@ -688,45 +667,25 @@ export function initMap() {
       showTooltip(e.originalEvent.clientX, e.originalEvent.clientY,
                   feature.properties, findParentUnit(feature.properties, e.features), riskProps);
 
-      clearTimeout(hoverTimer);
-
       if (!isLargeEnoughToHover(feature)) {
         clearHover();
-        if (state.hoveredUnit) {
-          state.hoveredUnit = null;
-          map.setFilter("padus-fws-hover", ["==", ["get", "Unit_Nm"], ""]);
-          map.getCanvas().style.cursor = "";
-        }
+        setHoveredUnit(null);
         return;
       }
 
-      if (agency === state.hoveredAgency && unit === state.hoveredUnit) return;
-
-      hoverTimer = setTimeout(() => {
-        if (state.hoveredAgency && state.rowsByName && state.rowsByName[state.hoveredAgency]) {
-          state.rowsByName[state.hoveredAgency].classList.remove("hovered");
-        }
+      // Legend row for the hovered agency (DOM only, no map repaint).
+      if (agency !== state.hoveredAgency) {
+        clearHover();
         state.hoveredAgency = agency;
-        applyHover();
-        if (state.rowsByName && state.rowsByName[agency]) {
-          state.rowsByName[agency].classList.add("hovered");
-        }
-
-        state.hoveredUnit = unit;
-        map.setFilter("padus-fws-hover", ["==", ["get", "Unit_Nm"], state.hoveredUnit]);
-        map.getCanvas().style.cursor = "pointer";
-      }, 150);
+        state.rowsByName?.[agency]?.classList.add("hovered");
+      }
+      setHoveredUnit(unit);
     });
 
     map.on("mouseleave", "padus-fill", () => {
       hideTooltip();
-      clearTimeout(hoverTimer);
       clearHover();
-      if (state.hoveredUnit) {
-        state.hoveredUnit = null;
-        map.setFilter("padus-fws-hover", ["==", ["get", "Unit_Nm"], ""]);
-      }
-      map.getCanvas().style.cursor = "";
+      setHoveredUnit(null);
     });
 
     map.on("click", (e) => {
