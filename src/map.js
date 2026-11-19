@@ -235,7 +235,17 @@ function addTerrain(map) {
   const dem = { type: "raster-dem", tiles: [demSource.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13 };
   map.addSource("terrain-dem", dem);
   map.setTerrain({ source: "terrain-dem", exaggeration: TERRAIN_EXAGGERATION });
-  map.setSky({
+  // Over imagery: muted blue-gray haze kept near the horizon (fog-ground-blend:
+  // 0 = from map center, 1 = horizon only) so tilting doesn't wash the photos out.
+  // Over the paper basemap: cream fog that matches the background.
+  map.setSky(SATELLITE_ENABLED ? {
+    "sky-color": "#8fb4cf",
+    "horizon-color": "#b9c6cc",
+    "fog-color": "#8a979b",
+    "sky-horizon-blend": 0.5,
+    "horizon-fog-blend": 0.5,
+    "fog-ground-blend": 0.85
+  } : {
     "sky-color": "#c9dbe6",
     "horizon-color": "#efe7d6",
     "fog-color": "#efe7d6",
