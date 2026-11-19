@@ -2,7 +2,7 @@ import maplibregl from 'maplibre-gl';
 import * as pmtiles from 'pmtiles';
 import mlcontour from 'maplibre-contour';
 import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED, SATELLITE_ENABLED } from './state.js';
-import { GROUPS, findParentUnit, agencyColors } from './data.js';
+import { GROUPS, findParentUnit, agencyColors, getAgencyLabel } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
 
 let map;
@@ -73,15 +73,23 @@ export function buildVisibilityFilter() {
   return ["all", ...filters];
 }
 
-// True for the unit under the cursor (feature-state set by setHoveredUnit).
+// Feature-state flags (set by setHoveredUnit / setSelectedUnit); LIT = either.
 const HOVERED = ["boolean", ["feature-state", "hover"], false];
+const SELECTED = ["boolean", ["feature-state", "selected"], false];
+const LIT = ["any", HOVERED, SELECTED];
+// PAD-US designations (wilderness, roadless, etc.) overlap the units they sit in:
+// drawn as faint dashed lines only, so real unit boundaries stay readable.
+const IS_DESIGNATION = ["==", ["get", "Category"], "Designation"];
+const NOT_DESIGNATION = ["!=", ["get", "Category"], "Designation"];
 
 export function applyVisibility() {
   if (!map || !map.getLayer("padus-fill")) return;
   const f = buildVisibilityFilter();
-  map.setFilter("padus-fill", f);
-  map.setFilter("padus-outline", f);
+  for (const id of ["padus-fill", "padus-casing", "padus-outline"]) {
+    if (map.getLayer(id)) map.setFilter(id, ["all", f, NOT_DESIGNATION]);
+  }
   if (map.getLayer("padus-halo")) map.setFilter("padus-halo", f);
+  if (map.getLayer("padus-designation-line")) map.setFilter("padus-designation-line", ["all", f, IS_DESIGNATION]);
 
   const riskVis = state.showRiskLayer ? "visible" : "none";
   for (const id of ["padus-risk-blob", "padus-exact-risk-fill", "padus-exact-risk-border", "padus-fws-selected"]) {
@@ -129,8 +137,44 @@ function setHoveredUnit(unit) {
   map.getCanvas().style.cursor = unit ? "pointer" : "";
 }
 
+function setSelectedUnit(unit) {
+  if (unit === state.selectedUnit) return;
+  if (state.selectedUnit) map.setFeatureState({ source: "padus", sourceLayer: "padus", id: state.selectedUnit }, { selected: false });
+  if (unit) map.setFeatureState({ source: "padus", sourceLayer: "padus", id: unit }, { selected: true });
+  state.selectedUnit = unit;
+}
+
+// Floating 3D label: a name card on a stem standing above a ground point.
+// MapLibre markers sit on the terrain surface, so the stem rises from the land itself.
+let unitLabel = null;
+function showUnitLabel(lngLat, name, agencyCode) {
+  hideUnitLabel();
+  const el = document.createElement("div");
+  el.style.cssText = "display:flex;flex-direction:column;align-items:center;pointer-events:none";
+  const card = document.createElement("div");
+  card.style.cssText = "background:#fff;border-radius:6px;padding:6px 10px;box-shadow:0 2px 10px rgba(0,0,0,.4);" +
+    "font:500 13px/1.3 system-ui,sans-serif;color:#1d2a14;white-space:nowrap;text-align:center";
+  card.textContent = name;
+  const sub = document.createElement("div");
+  sub.style.cssText = "font-weight:400;font-size:11px;color:#5a6452";
+  sub.textContent = getAgencyLabel(agencyCode);
+  card.appendChild(sub);
+  const stem = document.createElement("div");
+  stem.style.cssText = "width:2px;height:70px;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.7)";
+  const dot = document.createElement("div");
+  dot.style.cssText = "width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px solid #0e140c;margin-top:-1px";
+  el.append(card, stem, dot);
+  unitLabel = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, 5] }).setLngLat(lngLat).addTo(map);
+}
+
+function hideUnitLabel() {
+  if (unitLabel) { unitLabel.remove(); unitLabel = null; }
+}
+
 export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = null) {
   if (!map || !map.getLayer("padus-fws-selected")) return;
+  setSelectedUnit(unitName || null);
+  if (!unitName) hideUnitLabel();
   map.setFilter("padus-fws-selected", ["==", ["get", "Unit_Nm"], unitName || ""]);
 
   // Risk border colors (vivid saturated) → darken for visibility
@@ -159,10 +203,15 @@ function clearHover() {
 // viewed from their center rather than fit whole.
 // zoomInOnly: skip the move if we're already at or past the target zoom
 // (clicking a unit while zoomed into part of it shouldn't zoom back out).
-export function flyToUnit(bounds, { zoomInOnly = false, ...options } = {}) {
+// label: { name, agency } shows the floating label at the unit's center and selects it (used by search).
+export function flyToUnit(bounds, { zoomInOnly = false, label = null, ...options } = {}) {
   if (!map || !bounds || bounds.length < 4) return;
   const cam = map.cameraForBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding: 80, maxZoom: 11, ...options });
   if (!cam) return;
+  if (label) {
+    setSelectedUnit(label.name);
+    showUnitLabel(cam.center, label.name, label.agency);
+  }
   const zoom = TERRAIN_ENABLED ? Math.max(cam.zoom, TILT_ZOOM) : cam.zoom;
   if (zoomInOnly && zoom <= map.getZoom() + 0.25) return;
   map.flyTo({ ...cam, zoom, pitch: TERRAIN_ENABLED ? TILT_PITCH : 0, essential: true });
@@ -211,7 +260,13 @@ function addSatellite(map) {
     maxzoom: 17,
     attribution: "Imagery: USGS The National Map, USDA"
   });
-  map.addLayer({ id: "satellite", type: "raster", source: "satellite" }, roads ? roads.id : undefined);
+  map.addLayer({
+    id: "satellite",
+    type: "raster",
+    source: "satellite",
+    // Muted so boundaries and labels stand out against the photo.
+    paint: { "raster-saturation": -0.35, "raster-brightness-max": 0.78, "raster-contrast": 0.05 }
+  }, roads ? roads.id : undefined);
 }
 
 // Terrain, hillshade and sky. Hillshade sits under roads so they stay legible;
@@ -275,7 +330,9 @@ function addContours(map) {
     minzoom: 9,
     paint: {
       "line-color": SATELLITE_ENABLED ? "#f3ead8" : "#8b7355",
-      "line-opacity": ["match", ["get", "level"], 1, 0.45, 0.22],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"],
+        11.5, ["match", ["get", "level"], 1, 0.3, 0],
+        12.5, ["match", ["get", "level"], 1, 0.35, 0.15]],
       "line-width": ["match", ["get", "level"], 1, 1, 0.6]
     }
   });
@@ -392,12 +449,27 @@ export function initMap() {
       },
       paint: {
         "fill-color": agencyColorExpr,
-        // Light tint so imagery/hillshade reads through; hovered unit a bit stronger.
-        "fill-opacity": ["case", HOVERED, FILL_OPACITY + 0.2, FILL_OPACITY]
+        // Light tint so imagery/hillshade reads through; selected/hovered stronger.
+        "fill-opacity": ["case", SELECTED, FILL_OPACITY + 0.2, HOVERED, FILL_OPACITY + 0.12, FILL_OPACITY]
       }
     });
 
-    // Soft halo + crisp edge in the unit's agency color (edge darkened on paper, bright on imagery).
+    map.addLayer({
+      id: "padus-designation-line",
+      type: "line",
+      source: "padus",
+      "source-layer": "padus",
+      minzoom: 8,
+      filter: IS_DESIGNATION,
+      paint: {
+        "line-color": SATELLITE_ENABLED ? "#efe8cf" : "#6b5a3e",
+        "line-width": 1,
+        "line-opacity": 0.55,
+        "line-dasharray": [3, 3]
+      }
+    });
+
+    // Glow only on the hovered/selected unit (white when selected); feature-state, no re-tiling.
     map.addLayer({
       id: "padus-halo",
       type: "line",
@@ -405,11 +477,27 @@ export function initMap() {
       "source-layer": "padus",
       layout: { "line-join": "round" },
       paint: {
-        "line-color": agencyColorExpr,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2, 8, 5, 12, 9],
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 9, 0.25]
+        "line-color": ["case", SELECTED, "#ffffff", agencyColorExpr],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 6, 8, 9, 12, 12],
+        "line-opacity": ["case", LIT, 0.45, 0]
       }
     });
+
+    // Dark casing under every edge: the line reads on light or dark ground.
+    map.addLayer({
+      id: "padus-casing",
+      type: "line",
+      source: "padus",
+      "source-layer": "padus",
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": "#0e140c",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.6, 8, 3, 12, 5],
+        "line-opacity": SATELLITE_ENABLED ? 0.55 : 0.25
+      }
+    });
+
+    // Crisp edge in the agency color (darkened on paper, bright on imagery); white when lit.
 
     map.addLayer({
       id: "padus-outline",
@@ -418,14 +506,14 @@ export function initMap() {
       "source-layer": "padus",
       layout: { "line-join": "round" },
       paint: {
-        "line-color": ["case", HOVERED, "#ffffff",
+        "line-color": ["case", LIT, "#ffffff",
           SATELLITE_ENABLED ? agencyColorExpr
             : ["match", ["get", "Mang_Name"], ...Object.entries(agencyColors).flatMap(([k, v]) => [k, darken(v, 0.6)]), "#888888"]],
         "line-width": ["interpolate", ["linear"], ["zoom"],
-          4, ["case", HOVERED, 2, 0.6],
-          8, ["case", HOVERED, 2.5, 1.2],
-          12, ["case", HOVERED, 3.5, 2]],
-        "line-opacity": ["case", HOVERED, 1, 0.9]
+          4, ["case", LIT, 2, 0.6],
+          8, ["case", LIT, 2.5, 1.2],
+          12, ["case", LIT, 3.5, 2]],
+        "line-opacity": ["case", LIT, 1, 0.9]
       }
     });
 
@@ -456,29 +544,6 @@ export function initMap() {
       return { width: size, height: size, data: new Uint8Array(ctx.getImageData(0, 0, size, size).data) };
     }
 
-    function createDesignationPattern(agencyColor, size = 128) {
-      const canvas = document.createElement("canvas");
-      canvas.width = size; canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, size, size);
-      const r = parseInt(agencyColor.slice(1, 3), 16);
-      const g = parseInt(agencyColor.slice(3, 5), 16);
-      const b = parseInt(agencyColor.slice(5, 7), 16);
-      const dr = Math.round(r * 0.65).toString(16).padStart(2, "0");
-      const dg = Math.round(g * 0.65).toString(16).padStart(2, "0");
-      const db = Math.round(b * 0.65).toString(16).padStart(2, "0");
-      ctx.strokeStyle = `#${dr}${dg}${db}`;
-      ctx.lineWidth = size / 18;
-      ctx.lineCap = "square";
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.moveTo(-size / 2, size / 2);  ctx.lineTo(size / 2, -size / 2);
-      ctx.moveTo(0, size);              ctx.lineTo(size, 0);
-      ctx.moveTo(size / 2, size * 1.5); ctx.lineTo(size * 1.5, size / 2);
-      ctx.stroke();
-      return { width: size, height: size, data: new Uint8Array(ctx.getImageData(0, 0, size, size).data) };
-    }
-
     // Pre-generate all agency × risk-level pattern images
     const ALL_AGENCIES = Object.keys(agencyColors);
     const ALL_RISK_LEVELS = Object.keys(RISK_COLORS);
@@ -491,11 +556,6 @@ export function initMap() {
             RISK_COLORS[level]    || "#E08080"
           ), { pixelRatio: 4 });
         }
-      }
-      // Pre-generate designation hatch (darker same-agency stripe on transparent bg)
-      const desId = `des-${agency}`;
-      if (!map.hasImage(desId)) {
-        map.addImage(desId, createDesignationPattern(agencyColors[agency] || "#CCCCCC"), { pixelRatio: 4 });
       }
     }
 
@@ -529,35 +589,6 @@ export function initMap() {
         ]
       }
     });
-    // ── Designation sub-layer hatch ────────────────────────────────────────────
-    // Only visible at tight zoom (minzoom 11) — at wider zoom Designation parcels
-    // are too small to distinguish from their parent and the hatch would be noise.
-    map.addLayer({
-      id: "padus-designation-fill",
-      type: "fill",
-      source: "padus",
-      "source-layer": "padus",
-      minzoom: 10,
-      layout: {
-        "fill-sort-key": ["*", -1, ["coalesce", ["get", "GIS_Acres"], 0]]
-      },
-      filter: ["==", ["get", "Category"], "Designation"],
-      paint: {
-        "fill-pattern": [
-          "concat", "des-",
-          ["match", ["get", "Mang_Name"],
-            ...Object.keys(agencyColors).flatMap(k => [k, k]),
-            "BLM"
-          ]
-        ],
-        "fill-opacity": [
-          "interpolate", ["linear"], ["zoom"],
-          11, 0,
-          12, 0.9
-        ]
-      }
-    });
-
     map.addLayer({
       id: "padus-fws-selected",
       type: "line",
@@ -718,6 +749,8 @@ export function initMap() {
       let riskProps = riskHits.length ? riskHits[0].properties : null;
       openInfoPanel(primaryProps, parentProps, riskProps);
 
+      // Label stands where you clicked, which is always inside the unit.
+      showUnitLabel(e.lngLat, primaryProps.Unit_Nm, primaryProps.Mang_Name);
       flyToUnit(unitBounds(primaryProps.Unit_Nm), { zoomInOnly: true });
     });
 

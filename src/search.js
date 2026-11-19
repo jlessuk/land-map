@@ -84,7 +84,7 @@ function render(results, input, matches) {
     item.addEventListener("click", () => {
       input.value = entry.n;
       hide(results);
-      flyToUnit(entry.b);
+      flyToUnit(entry.b, { label: { name: entry.n, agency: entry.a } });
     });
 
     results.appendChild(item);

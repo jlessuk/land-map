@@ -26,6 +26,7 @@ export const SATELLITE_ENABLED = true;
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
+  selectedUnit: null,
   parentLineText: "",
   showRiskLayer: RISK_LAYER_ENABLED,
 
