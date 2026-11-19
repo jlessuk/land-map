@@ -10,7 +10,8 @@ export const RISK_LAYER_ENABLED = false;
 // false = draw only units that have at least one matched news story (the current product).
 // true  = draw every PAD-US unit, as the old full map did (tagged `all-units-v1` in git).
 // Search "SHOW_ALL_UNITS" for every touch point.
-export const SHOW_ALL_UNITS = false;
+// Currently true (2026-11-19): news is set aside while the map viewing experience is built out.
+export const SHOW_ALL_UNITS = true;
 
 // true  = topo + 3D look: terrain, hillshade, contours, tilt when zoomed in (AWS Terrain Tiles, no key).
 // false = flat 2D map without terrain, hillshade or contours.

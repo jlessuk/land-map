@@ -17,7 +17,9 @@ export function getMap() { return map; }
 const DEM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const TILT_ZOOM = 9;     // zoomed in past this → tilt into 3D
 const FLAT_ZOOM = 7;     // zoomed out past this → back to flat
-const TILT_PITCH = 55;
+const TILT_PITCH = 60;
+const MAX_PITCH = 75;            // lets users tilt further by hand (right-drag / ctrl-drag)
+const TERRAIN_EXAGGERATION = 2;  // vertical stretch; higher = mountains rise more
 let demSource = null;
 
 // USGS National Map orthoimagery: public domain, no key, CORS-enabled, US coverage only.
@@ -123,8 +125,10 @@ function updateModeBanner() {
     banner.textContent = "Some agencies hidden";
     banner.className = "map-mode-banner mode-partial";
     banner.style.display = "block";
+  } else if (SHOW_ALL_UNITS) {
+    banner.style.display = "none";
   } else {
-    // endangered-only branch: always showing a filtered subset, so the banner stays up
+    // Endangered-only mode: always showing a filtered subset, so the banner stays up
     // even when no agencies are hidden and the (frozen) risk layer isn't active.
     banner.textContent = "Showing only land units with news coverage";
     banner.className = "map-mode-banner mode-risk";
@@ -166,15 +170,30 @@ function clearHover() {
   map.getCanvas().style.cursor = "";
 }
 
-// zoomInOnly: skip the move if the unit already fits at the current zoom
+// With terrain on, always lands at least at TILT_ZOOM, tilted — big units are
+// viewed from their center rather than fit whole.
+// zoomInOnly: skip the move if we're already at or past the target zoom
 // (clicking a unit while zoomed into part of it shouldn't zoom back out).
 export function flyToUnit(bounds, { zoomInOnly = false, ...options } = {}) {
   if (!map || !bounds || bounds.length < 4) return;
   const cam = map.cameraForBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding: 80, maxZoom: 11, ...options });
-  if (!cam || (zoomInOnly && cam.zoom <= map.getZoom() + 0.25)) return;
-  // Tilt into 3D once zoomed past TILT_ZOOM; stay flat for huge units.
-  const pitch = TERRAIN_ENABLED && cam.zoom >= TILT_ZOOM ? TILT_PITCH : 0;
-  map.flyTo({ ...cam, pitch, essential: true });
+  if (!cam) return;
+  const zoom = TERRAIN_ENABLED ? Math.max(cam.zoom, TILT_ZOOM) : cam.zoom;
+  if (zoomInOnly && zoom <= map.getZoom() + 0.25) return;
+  map.flyTo({ ...cam, zoom, pitch: TERRAIN_ENABLED ? TILT_PITCH : 0, essential: true });
+}
+
+// Bounding box [w, s, e, n] of a unit from the PAD-US features currently loaded.
+function unitBounds(unitName) {
+  let w = 180, s = 90, e = -180, n = -90;
+  const walk = c => {
+    if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+    else c.forEach(walk);
+  };
+  for (const f of map.querySourceFeatures("padus", { sourceLayer: "padus", filter: ["==", ["get", "Unit_Nm"], unitName] })) {
+    walk(f.geometry.coordinates);
+  }
+  return w <= e ? [w, s, e, n] : null;
 }
 
 // Flat at national zoom, tilted when zoomed in. Only acts when crossing a
@@ -215,7 +234,7 @@ function addSatellite(map) {
 function addTerrain(map) {
   const dem = { type: "raster-dem", tiles: [demSource.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13 };
   map.addSource("terrain-dem", dem);
-  map.setTerrain({ source: "terrain-dem", exaggeration: 1.25 });
+  map.setTerrain({ source: "terrain-dem", exaggeration: TERRAIN_EXAGGERATION });
   map.setSky({
     "sky-color": "#c9dbe6",
     "horizon-color": "#efe7d6",
@@ -325,6 +344,7 @@ export function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
+    maxPitch: MAX_PITCH,
     center: [-98.5, 39.5],   // continental US center
     zoom: 4,
     // Proactive loading settings
@@ -393,7 +413,7 @@ export function initMap() {
       paint: {
         "line-color": agencyColorExpr,
         "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2, 8, 5, 12, 9],
-        "line-opacity": 0.25
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 9, 0.25]
       }
     });
 
@@ -729,9 +749,7 @@ export function initMap() {
       let riskProps = riskHits.length ? riskHits[0].properties : null;
       openInfoPanel(primaryProps, parentProps, riskProps);
 
-      // Zoom to the clicked unit using its story bounds (none in SHOW_ALL_UNITS mode for units without stories).
-      const ids = state.storiesByUnit[primaryProps.Unit_Nm];
-      if (ids) flyToUnit(state.storiesData[ids[0]].bounds, { zoomInOnly: true });
+      flyToUnit(unitBounds(primaryProps.Unit_Nm), { zoomInOnly: true });
     });
 
     // Click on at-risk blob when the underlying padus-fill is hidden (all agencies unchecked).
