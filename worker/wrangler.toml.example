@@ -1,0 +1,14 @@
+# Copy to wrangler.toml (gitignored) and fill in database_id from the Cloudflare dashboard.
+# Deployed Worker name is land-map-upload; its URL is hard-coded in src/data.js (STORIES_API).
+name = "land-map-upload"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "land-map-data"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "land-map-stories"
+database_id = "<your-d1-database-id>"

@@ -1,5 +1,6 @@
 /**
  * news.js
+ * STATUS: DORMANT — not imported by app.js. Kept for a possible pin/cluster layer revival.
  * News story pins on the map.
  *
  * Builds one Point per land unit from state.storiesData / state.storiesByUnit

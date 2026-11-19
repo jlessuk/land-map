@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 fetch_news.py
+STATUS: PARKED — works, not the primary story path (Cowork research is). See README.
 Finds mainstream national coverage of federal land — national parks,
 monuments, forests, refuges, and BLM land — and writes candidate articles
 (title/url/source/date only) to data/news-raw.json.

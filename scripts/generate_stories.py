@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 generate_stories.py
+STATUS: PARKED — works, not the primary story path (Cowork research is). See README.
 Publishes newly-discovered articles to the Cloudflare D1 story queue via the
 land-map-upload Worker's /ingest endpoint, and regenerates the unit search
 index for the browser search bar.
