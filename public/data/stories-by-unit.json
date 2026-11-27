@@ -86,7 +86,9 @@
     "s-95890aa1",
     "s-29a4b01f",
     "s-e0f0efab",
-    "s-3bd778c5"
+    "s-3bd778c5",
+    "s-4894504f",
+    "s-9b8bfea8"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -320,5 +322,8 @@
   ],
   "Independence National Historical Park": [
     "s-559c108a"
+  ],
+  "Yellowstone River": [
+    "s-4894504f"
   ]
 }
