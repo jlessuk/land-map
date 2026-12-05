@@ -2,7 +2,8 @@
   "Teton National Forest": [
     "s-959f602e",
     "s-59c6f43c",
-    "s-e7ce6833"
+    "s-e7ce6833",
+    "s-b3a7f95d"
   ],
   "Yellowstone National Park": [
     "s-8b8aa979",
@@ -134,7 +135,8 @@
     "s-00dc6fbd",
     "s-e6b1f057",
     "s-f51d9c9e",
-    "s-28db7eb0"
+    "s-28db7eb0",
+    "s-1ef84c3d"
   ],
   "Anchorage Field Office": [
     "s-d532057b"
@@ -211,7 +213,8 @@
   "Arctic National Wildlife Refuge": [
     "s-c0985302",
     "s-b295fc40",
-    "s-02767093"
+    "s-02767093",
+    "s-2e7944aa"
   ],
   "Red Mountain": [
     "s-280ca3c5"
@@ -250,7 +253,8 @@
     "s-9c73fb49"
   ],
   "Zion National Park": [
-    "s-c95b283d"
+    "s-c95b283d",
+    "s-88da3c1b"
   ],
   "Yosemite National Park": [
     "s-4ea590d6",
@@ -330,5 +334,8 @@
   "Yellowstone River": [
     "s-4894504f",
     "s-cdbbfb5f"
+  ],
+  "Death Valley National Park": [
+    "s-c7e45c12"
   ]
 }
