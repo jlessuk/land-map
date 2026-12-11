@@ -91,7 +91,9 @@
     "s-4894504f",
     "s-9b8bfea8",
     "s-ee0bcb56",
-    "s-cdbbfb5f"
+    "s-cdbbfb5f",
+    "s-5e687d0d",
+    "s-6e7952f9"
   ],
   "Grand Staircase-Escalante National Monument": [
     "s-c28b2a97",
@@ -341,5 +343,8 @@
   ],
   "Routt National Forest": [
     "s-5e90a1f2"
+  ],
+  "Maroon Bells-Snowmass Wilderness": [
+    "s-778e615a"
   ]
 }
