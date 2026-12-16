@@ -1,0 +1,93 @@
+// Route-level tests for worker/index.js, run with Node's built-in test runner.
+// D1 and R2 are replaced by small in-memory fakes.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../worker/index.js";
+
+const SECRET = "test-secret";
+const BASE = "https://worker.test";
+
+function fakeEnv({ secret = SECRET } = {}) {
+  const queries = [];
+  const DB = {
+    prepare(sql) {
+      queries.push(sql);
+      const stmt = {
+        bind: () => stmt,
+        all: async () => ({ results: [] }),
+        run: async () => ({ meta: { changes: 1 } }),
+      };
+      return stmt;
+    },
+    batch: async (stmts) => stmts.map(() => ({ meta: { changes: 1 } })),
+  };
+  const BUCKET = {
+    createMultipartUpload: async () => ({ uploadId: "u1" }),
+    resumeMultipartUpload: () => ({ uploadPart: async (n) => ({ etag: "e", partNumber: n }) }),
+  };
+  return { UPLOAD_SECRET: secret, DB, BUCKET, queries };
+}
+
+function call(path, { method = "GET", auth = SECRET, body, headers = {} } = {}, env = fakeEnv()) {
+  const h = new Headers(headers);
+  if (auth) h.set("Authorization", `Bearer ${auth}`);
+  // A plain object, so tests control Content-Length exactly.
+  const request = {
+    method,
+    url: BASE + path,
+    headers: h,
+    body: body ?? null,
+    json: async () => body,
+  };
+  return worker.fetch(request, env);
+}
+
+test("OPTIONS preflight is answered without auth", async () => {
+  const res = await call("/ingest", { method: "OPTIONS", auth: null });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+});
+
+test("GET /stories is public, cached, and returns only public columns", async () => {
+  const env = fakeEnv();
+  const res = await call("/stories", { auth: null }, env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("Cache-Control"), /max-age=300/);
+  const sql = env.queries.at(-1);
+  assert.doesNotMatch(sql, /SELECT \*/);
+  assert.doesNotMatch(sql, /\bquery\b|created_at|reviewed_at/);
+});
+
+test("private routes reject a missing or wrong secret", async () => {
+  assert.equal((await call("/pending", { auth: null })).status, 401);
+  assert.equal((await call("/pending", { auth: "nope" })).status, 401);
+  assert.equal((await call("/pending")).status, 200);
+});
+
+test("auth fails closed when UPLOAD_SECRET is not configured", async () => {
+  const env = fakeEnv({ secret: undefined });
+  assert.equal((await call("/pending", { auth: "undefined" }, env)).status, 401);
+});
+
+test("/ingest validates its body", async () => {
+  const ok = { url: "https://example.com/a", headline: "H", source: "S" };
+  assert.equal((await call("/ingest", { method: "POST", body: { not: "an array" } })).status, 400);
+  assert.equal((await call("/ingest", { method: "POST", body: [{ ...ok, url: "javascript:x" }] })).status, 400);
+  assert.equal((await call("/ingest", { method: "POST", body: Array(501).fill(ok) })).status, 400);
+  const res = await call("/ingest", { method: "POST", body: [ok] });
+  assert.deepEqual(await res.json(), { inserted: 1, skipped: 0 });
+});
+
+test("R2 keys are validated", async () => {
+  assert.equal((await call("/init?key=../escape", { method: "POST" })).status, 400);
+  assert.equal((await call("/init?key=/rooted", { method: "POST" })).status, 400);
+  assert.equal((await call("/init?key=bad%20key", { method: "POST" })).status, 400);
+  assert.equal((await call("/init?key=tiles/a.pmtiles", { method: "POST" })).status, 200);
+});
+
+test("/part requires Content-Length and enforces the size cap", async () => {
+  const path = "/part?key=a.pmtiles&uploadId=u1&partNumber=1";
+  assert.equal((await call(path, { method: "PUT" })).status, 411);
+  assert.equal((await call(path, { method: "PUT", headers: { "Content-Length": String(61 * 1024 * 1024) } })).status, 413);
+  assert.equal((await call(path, { method: "PUT", headers: { "Content-Length": "10" } })).status, 200);
+});

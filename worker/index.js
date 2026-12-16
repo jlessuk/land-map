@@ -26,9 +26,12 @@
 // but we enforce a tighter limit to prevent blowing the R2 10 GB free tier.
 const MAX_PART_BYTES = 60 * 1024 * 1024;
 
-// Allowlist of permitted key patterns. Keys must be alphanumeric with limited
-// special chars — no path traversal (../) or overwriting sensitive root objects.
+// Key syntax check: alphanumeric with limited special chars, no path traversal.
+// Overwriting an existing object (e.g. pad-us-national.pmtiles) is intended —
+// that's how the tiles are replaced; the bearer secret is what gates it.
 const SAFE_KEY_RE = /^[a-zA-Z0-9._\-/]+$/;
+
+const MAX_INGEST_ITEMS = 500;
 
 function validateKey(key) {
   if (!key) return "Missing key";
@@ -40,6 +43,23 @@ function validateKey(key) {
 
 const INGEST_COLUMNS  = ["url", "headline", "source", "date", "query"];
 const APPROVE_COLUMNS = ["unit_name", "agency", "state_nm", "total_acres", "bounds", "summary", "tags"];
+// Public fields only: query, status and review timestamps stay internal.
+const PUBLIC_COLUMNS  = ["id", "url", "headline", "source", "date", ...APPROVE_COLUMNS];
+
+// Constant-time compare: doesn't reveal how many leading characters matched.
+function safeEqual(a, b) {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+function isValidCandidate(c) {
+  return c && typeof c.url === "string" && /^https?:\/\//.test(c.url)
+    && typeof c.headline === "string" && typeof c.source === "string";
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin":  "*",
@@ -69,14 +89,18 @@ export default {
     if (!isPublic) {
       const auth = request.headers.get("Authorization") || "";
       // Fail closed if the secret isn't configured (else "Bearer undefined" would pass).
-      if (!env.UPLOAD_SECRET || auth !== `Bearer ${env.UPLOAD_SECRET}`) {
+      if (!env.UPLOAD_SECRET || !safeEqual(auth, `Bearer ${env.UPLOAD_SECRET}`)) {
         return new Response("Unauthorized", { status: 401 });
       }
     }
 
     // ── News story data + approval queue (D1) ───────────────────────────────
     if (path === "/ingest" && request.method === "POST") {
-      const candidates = await request.json();
+      const candidates = await request.json().catch(() => null);
+      if (!Array.isArray(candidates) || candidates.length > MAX_INGEST_ITEMS
+          || !candidates.every(isValidCandidate)) {
+        return new Response(`Body must be an array of up to ${MAX_INGEST_ITEMS} {url, headline, source}`, { status: 400 });
+      }
       const stmt = env.DB.prepare(
         `INSERT INTO stories (${INGEST_COLUMNS.join(", ")})
          VALUES (${INGEST_COLUMNS.map(() => "?").join(", ")})
@@ -90,9 +114,10 @@ export default {
 
     if (path === "/stories" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT * FROM stories WHERE status = 'approved' ORDER BY date DESC"
+        `SELECT ${PUBLIC_COLUMNS.join(", ")} FROM stories WHERE status = 'approved' ORDER BY date DESC`
       ).all();
-      return json(results);
+      // Stories change a few times a month; a 5-minute edge/browser cache saves D1 reads.
+      return json(results, { headers: { "Cache-Control": "public, max-age=300" } });
     }
 
     if (path === "/pending" && request.method === "GET") {
@@ -140,8 +165,9 @@ export default {
       const partNumber = parseInt(url.searchParams.get("partNumber"), 10);
       if (!uploadId || !partNumber) return new Response("Missing params", { status: 400 });
 
-      // Enforce part size limit
-      const contentLength = parseInt(request.headers.get("Content-Length") || "0", 10);
+      // Enforce part size limit (a missing Content-Length would bypass it, so require one)
+      const contentLength = parseInt(request.headers.get("Content-Length"), 10);
+      if (!contentLength) return new Response("Content-Length required", { status: 411 });
       if (contentLength > MAX_PART_BYTES) {
         return new Response(
           `Part too large: ${contentLength} bytes (max ${MAX_PART_BYTES})`,
