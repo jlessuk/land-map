@@ -68,7 +68,8 @@ export default {
     const isPublic = request.method === "GET" && path === "/stories";
     if (!isPublic) {
       const auth = request.headers.get("Authorization") || "";
-      if (auth !== `Bearer ${env.UPLOAD_SECRET}`) {
+      // Fail closed if the secret isn't configured (else "Bearer undefined" would pass).
+      if (!env.UPLOAD_SECRET || auth !== `Bearer ${env.UPLOAD_SECRET}`) {
         return new Response("Unauthorized", { status: 401 });
       }
     }
