@@ -1,6 +1,8 @@
 # Operations: status, runbooks, decisions
 
-The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` · file map: `docs/CODEMAP.md` · diagrams: `docs/architecture.html` · research brief: `COWORK-BRIEF.md`.
+The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md` · diagrams: `docs/architecture.html` · research brief: `COWORK-BRIEF.md`.
+
+**Status labels** (used here, in CODEMAP and in file headers): **ACTIVE** in use, ships to users · **PARKED** works, not the primary path · **FROZEN** built, flagged off, not changed until deliberately resumed · **DORMANT** code exists, nothing calls it · **ONE-TIME** rebuild/upload tools run rarely · **NOT STARTED**.
 
 - **Live:** https://land-map-6cd.pages.dev (Cloudflare Pages, builds `master`)
 
@@ -8,7 +10,7 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 | Area | Label | Notes |
 |---|---|---|
 | Map view mode | ACTIVE | **Currently all units** (`SHOW_ALL_UNITS = true` in `src/state.js`, 2026-11-19): news set aside while the map viewing experience is built out. `false` = endangered-only view (only units with an approved story). Old full map without terrain: git tag `all-units-v1`. |
-| Satellite + 3D terrain style | ACTIVE | USGS National Map imagery (public domain, no key, US only) under OpenFreeMap roads/labels; `SATELLITE_ENABLED = false` in `src/state.js` switches to the paper-toned topo basemap with hillshade. Contour lines (ft), 3D terrain, agency-colored halo + edge borders. Terrain exaggeration 2x (`TERRAIN_EXAGGERATION`), tilt 60° (max 75° by hand). Clicking a unit or a search result flies to it, always landing at tilt zoom (≥ 9) and tilted; click-zoom never zooms out. Contrast: imagery muted (saturation −0.35, brightness max 0.78); every unit edge has a dark casing under a bright agency-colored line; PAD-US `Category = Designation` (wilderness, roadless…) drawn as faint dashed lines with no fill (hatch removed); glow only on hovered/selected unit; contours show index lines only below zoom 12. Selecting a unit (click or search) gives a white edge + glow and a floating label card on a stem above it (HTML marker on the terrain; removed when the panel closes). Hover highlights only the unit under the cursor (white edge, stronger tint) via feature-state (`promoteId: Unit_Nm`); the old agency-wide hover dimming was removed because it re-tiled every feature on each hover. Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
+| Satellite + 3D terrain style | ACTIVE | USGS National Map imagery (public domain, no key, US only) under OpenFreeMap roads/labels; `SATELLITE_ENABLED = false` in `src/state.js` switches to the paper-toned topo basemap with hillshade. Contour lines (ft), 3D terrain, agency-colored halo + edge borders. Terrain exaggeration 2x (`TERRAIN_EXAGGERATION`), tilt 60° (max 75° by hand). Clicking a unit or a search result flies to it, always landing at tilt zoom (≥ 9) and tilted; click-zoom never zooms out. Contrast: imagery muted (saturation −0.35, brightness max 0.78); every unit edge has a dark casing under a bright agency-colored line; PAD-US `Category = Designation` (wilderness, roadless…) drawn as faint dashed lines with no fill (hatch removed); glow only on hovered/selected unit; contours show index lines only below zoom 12. Selecting a unit (click or search) gives a white edge + glow and a floating label card on a stem above it (HTML marker on the terrain; removed when the panel closes). Hover highlights only the unit under the cursor (white edge, stronger tint) via feature-state (`promoteId: Unit_Nm`); the old agency-wide hover dimming was removed because it re-tiled every feature on each hover. Flat at national zoom, tilts to 60° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
 | Story data (D1 via Worker) | ACTIVE | 10 approved stories. Stories enter via Cowork research → import → approve. |
 | Review page `/review.html` | ACTIVE | Approve/reject pending stories; key = `UPLOAD_SECRET`. |
 | News discovery pipeline | PARKED | `fetch_news.py` → `generate_stories.py` → `/ingest`. GitHub Actions workflow is manual-only (cron commented out). |
@@ -95,6 +97,7 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 - Legislative pipeline frozen: bill text → unit matching was too noisy for the value.
 - Endangered-only default (2026-11-12): the product is threatened land, not a full land map. All-units mode kept behind `SHOW_ALL_UNITS` + tag `all-units-v1`.
 - Daily cron off (2026-11-12): stories come in waves; research moved to Cowork.
+- Known limitation: units are keyed by name (`Unit_Nm`, also the MapLibre `promoteId`), not a unique ID. PAD-US names repeat (e.g. "Indian Creek" in 20 states), so hover, selection and story matching can catch same-named units elsewhere. Fix: add a stable ID when tiling (needs a re-tile).
 
 ## Frozen legislative tracking (reference, as of 2026-05-06)
 | Unit | Agency | Level | Bill / Law |
