@@ -267,10 +267,10 @@ def main():
     print(f"Done. {OUT_PATH} ({mb:.0f} MB)")
     print()
     print("Next steps (WSL):")
-    print("  tippecanoe -o data/pad-us-national.mbtiles -z14 -Z4 -l padus \\")
+    print("  tippecanoe -o /tmp/pad-us-national.mbtiles -z14 -Z4 -l padus \\")
     print("      --drop-densest-as-needed data/pad-us-national.geojson")
-    print("  pmtiles convert data/pad-us-national.mbtiles data/pad-us-national.pmtiles")
-    print("  rm data/pad-us-national.mbtiles")
+    print("  pmtiles convert /tmp/pad-us-national.mbtiles /tmp/pad-us-national.pmtiles")
+    print("  then: upload_to_r2.py /tmp/pad-us-national.pmtiles pad-us-national.pmtiles")
 
 
 

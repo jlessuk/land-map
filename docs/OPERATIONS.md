@@ -80,7 +80,7 @@ The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md
 | `GET /stories` | approved stories (public) |
 | `GET /pending` | review queue |
 | `POST /approve/<id>` | body `{unit_name, agency, state_nm, total_acres, bounds, summary, tags}`; unit fields come from `search-index.json` entry `{n,a,s,t,b}` |
-| `POST /reject/<id>` | reject (re-ingesting the URL stays a no-op) |
+| `POST /reject/<id>` | reject (re-ingesting the URL stays a no-op). Approve and reject return 404 unless the story is still pending |
 | `/init`, `/part`, `/complete` | R2 multipart upload (used by `upload_to_r2.py`) |
 
 **D1 schema:** `npx wrangler d1 execute land-map-stories --file=worker/schema.sql --remote` (run from repo root; needs `worker/wrangler.toml`).

@@ -87,6 +87,9 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
 };
 
+// Approve/reject only act on pending stories, so a decision can't be silently overwritten.
+const NOT_PENDING = () => new Response("No pending story with that id", { status: 404, headers: CORS_HEADERS });
+
 function json(data, init) {
   return Response.json(data, { ...init, headers: { ...CORS_HEADERS, ...(init && init.headers) } });
 }
@@ -137,7 +140,8 @@ export default {
       const { results } = await env.DB.prepare(
         `SELECT ${PUBLIC_COLUMNS.join(", ")} FROM stories WHERE status = 'approved' ORDER BY date DESC`
       ).all();
-      // Stories change a few times a month; a 5-minute edge/browser cache saves D1 reads.
+      // Stories change a few times a month; a 5-minute browser cache saves repeat D1 reads.
+      // (Edge caching on workers.dev would need the Cache API.)
       return json(results, { headers: { "Cache-Control": "public, max-age=300" } });
     }
 
@@ -150,10 +154,10 @@ export default {
 
     if (path.match(/^\/reject\/\d+$/) && request.method === "POST") {
       const id = path.split("/")[2];
-      await env.DB.prepare(
-        "UPDATE stories SET status = 'rejected', reviewed_at = datetime('now') WHERE id = ?"
+      const result = await env.DB.prepare(
+        "UPDATE stories SET status = 'rejected', reviewed_at = datetime('now') WHERE id = ? AND status = 'pending'"
       ).bind(id).run();
-      return json({ ok: true });
+      return result.meta.changes ? json({ ok: true }) : NOT_PENDING();
     }
 
     if (path.match(/^\/approve\/\d+$/) && request.method === "POST") {
@@ -166,10 +170,10 @@ export default {
       const values = APPROVE_COLUMNS.map((c) =>
         c === "tags" ? JSON.stringify(content.tags || []) : (content[c] ?? null)
       );
-      await env.DB.prepare(
-        `UPDATE stories SET ${setClause}, status = 'approved', reviewed_at = datetime('now') WHERE id = ?`
+      const result = await env.DB.prepare(
+        `UPDATE stories SET ${setClause}, status = 'approved', reviewed_at = datetime('now') WHERE id = ? AND status = 'pending'`
       ).bind(...values, id).run();
-      return json({ ok: true });
+      return result.meta.changes ? json({ ok: true }) : NOT_PENDING();
     }
 
     // ── R2 uploads — everything below requires ?key= ────────────────────────

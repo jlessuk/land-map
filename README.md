@@ -4,15 +4,13 @@ An interactive 3D map of threats to America's public land (sales, transfers, min
 
 **Status:** early, under active development · **Live prototype:** https://land-map-6cd.pages.dev · **License:** MIT
 
-**Works today:** 3D satellite map of every PAD-US unit (all states but AZ, IA, NH, WI) · agency filter · search over 8,497 federal units · fly-to on click · 10 human-reviewed threat stories in a news panel · review queue for incoming stories.
-**Not yet:** threatened units aren't highlighted on the map. Both data pipelines work but are switched off.
+Much of 2026's work happened locally and on side branches. As of December 2026 it's merged here, and the project is spinning back up.
 
 ## Goals
 
 | Tier | Goal |
 |---|---|
-| **Now** | Highlight threatened units on the map, with a visual style per threat type |
-| | Import tool: validate, dedupe and unit-match batches of researched stories |
+| **Now** | Import tool: validate, dedupe and unit-match batches of researched stories |
 | | Small units visible at national zoom (clustered pins or minimum-size markers) |
 | | All 50 states: fill the four tile gaps and write unit descriptions beyond Wyoming |
 | | Mobile layout, and an embeddable map for newsrooms and advocacy groups |
@@ -39,13 +37,13 @@ An interactive 3D map of threats to America's public land (sales, transfers, min
 | **Search** | Prebuilt 1 MB name index, loaded once | Instant search with no backend |
 | **Story backend** | Cloudflare Worker + D1 (SQLite): public story API, plus a review queue (pending, then approve or reject, deduped by URL) | Serverless and free. Stories don't trigger site rebuilds |
 | **Large uploads** | Worker-proxied R2 multipart upload | Gets gigabyte-scale tile archives past the 100 MB request limit |
-| **News discovery** *(off)* | GDELT + Google News on GitHub Actions, filtered to mainstream outlets *after* the query | Google's `site:` operator silently drops the other search terms. GDELT's per-IP rate limit is shared on cloud runners, so it's best-effort |
-| **Legislation** *(paused)* | Congress.gov API, then full bill XML, then exact and normalized name matching to PAD-US units, PLSS legal-description flags, and a 1–5 risk score by how far the bill has moved | BLM checkerboard parcels are merged into readable outlines by buffering 1,700 m out and 1,200 m back in |
+| **News discovery** | GDELT + Google News on GitHub Actions, filtered to mainstream outlets *after* the query | Google's `site:` operator silently drops the other search terms. GDELT's per-IP rate limit is shared on cloud runners, so it's best-effort |
+| **Legislation** | Congress.gov API, then full bill XML, then exact and normalized name matching to PAD-US units, PLSS legal-description flags, and a 1–5 risk score by how far the bill has moved | BLM checkerboard parcels are merged into readable outlines by buffering 1,700 m out and 1,200 m back in |
 
 **Key decisions** (full log in [docs/OPERATIONS.md](docs/OPERATIONS.md)):
 - **A person confirms every story-to-land match.** Sources give a title and URL only, and paywalls and bot blocking make scraping unreliable.
 - **Stories moved from git-committed JSON to D1,** because every new story was forcing a site rebuild.
-- **The legislation pipeline is paused** because bill-to-unit matching was too noisy for its value.
+- **Bill-to-unit matching by name alone proved too noisy,** so the legislation layer stays behind a feature flag until matching improves.
 - **Discovery runs on GitHub Actions, not in the Worker,** because a slow, rate-limited batch job doesn't fit a request-scoped Worker.
 
 ```

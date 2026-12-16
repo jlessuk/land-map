@@ -7,7 +7,7 @@ import worker from "../worker/index.js";
 const SECRET = "test-secret";
 const BASE = "https://worker.test";
 
-function fakeEnv({ secret = SECRET } = {}) {
+function fakeEnv({ secret = SECRET, changes = 1 } = {}) {
   const queries = [];
   const DB = {
     prepare(sql) {
@@ -15,7 +15,7 @@ function fakeEnv({ secret = SECRET } = {}) {
       const stmt = {
         bind: () => stmt,
         all: async () => ({ results: [] }),
-        run: async () => ({ meta: { changes: 1 } }),
+        run: async () => ({ meta: { changes } }),
       };
       return stmt;
     },
@@ -121,4 +121,11 @@ test("/part requires Content-Length and enforces the size cap", async () => {
   assert.equal((await call(path, { method: "PUT" })).status, 411);
   assert.equal((await call(path, { method: "PUT", headers: { "Content-Length": String(61 * 1024 * 1024) } })).status, 413);
   assert.equal((await call(path, { method: "PUT", headers: { "Content-Length": "10" } })).status, 200);
+});
+
+test("approve and reject only act on pending stories", async () => {
+  const handled = fakeEnv({ changes: 0 });   // the UPDATE matched no pending row
+  assert.equal((await call("/reject/1", { method: "POST" }, handled)).status, 404);
+  assert.equal((await call("/approve/1", { method: "POST", body: { unit_name: "X" } }, handled)).status, 404);
+  assert.equal((await call("/reject/1", { method: "POST" })).status, 200);
 });

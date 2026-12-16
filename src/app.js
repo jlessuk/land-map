@@ -14,9 +14,9 @@ import { initRiskList } from "./risk-list.js";
 import { initNewsPanel } from "./news-panel.js";
 import { initSearch } from "./search.js";
 
-// initNewsLayer() (src/news.js, DORMANT) is intentionally not called: in the
-// endangered-only view (SHOW_ALL_UNITS = false) the drawn units already mark
-// the news, so pins on top of them would be redundant.
+// initNewsLayer() (src/news.js, DORMANT) is intentionally not called: stories
+// already show in the news and info panels, and in the endangered-only view
+// (SHOW_ALL_UNITS = false) the drawn units themselves mark them.
 async function bootstrap() {
   await loadData();
   initUI();
