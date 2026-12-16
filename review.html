@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review Queue — US Public Lands Map</title>
+</head>
+<body>
+
+  <div id="auth-gate">
+    <div id="auth-box">
+      <h1>Review Queue</h1>
+      <input id="auth-input" type="password" placeholder="Access key" autocomplete="off" />
+      <button id="auth-submit">Unlock</button>
+      <div id="auth-error"></div>
+    </div>
+  </div>
+
+  <div id="review-app" style="display:none;">
+    <header id="review-header">
+      <h1>Review Queue</h1>
+      <span id="review-count"></span>
+    </header>
+    <div id="review-list"></div>
+    <div id="review-empty" style="display:none;">Nothing pending.</div>
+  </div>
+
+  <script type="module" src="/src/review.js"></script>
+
+</body>
+</html>

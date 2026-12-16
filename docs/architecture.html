@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Land Map architecture</title>
+<!--
+  Architecture diagrams for the Land Map repo. Last updated 2026-11-18.
+  Open in a browser, or ask Claude to "show the architecture diagrams" (it re-renders the SVGs below inline).
+  Amber numbered circles = improvement ideas, numbered to match the last diagram.
+-->
+<style>
+  :root { --bg:#fbfaf7; --text:#2c2c2a; --muted:#5f5e5a; --surface:#f1efe8; --border:#b4b2a9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1f1e1c; --text:#f1efe8; --muted:#b4b2a9; --surface:#2c2c2a; --border:#5f5e5a; } }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; font-weight:500; } h2 { font-size:18px; font-weight:500; margin-top:40px; }
+  p { color:var(--muted); line-height:1.6; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family: inherit; }
+  .t, .ts { font-size:12px; fill:var(--muted); } .th { font-size:14px; font-weight:500; fill:var(--text); }
+  .box { fill:var(--surface); stroke:var(--border); }
+  .arr { stroke:var(--muted); stroke-width:1.5; fill:none; }
+  .c-teal > rect, .c-teal > circle { fill:#E1F5EE; stroke:#0F6E56; } .c-teal > .th { fill:#085041; } .c-teal > .ts { fill:#0F6E56; }
+  .c-purple > rect, .c-purple > circle { fill:#EEEDFE; stroke:#534AB7; } .c-purple > .th { fill:#3C3489; } .c-purple > .ts { fill:#534AB7; }
+  .c-amber > rect, .c-amber > circle { fill:#FAEEDA; stroke:#854F0B; } .c-amber > .th { fill:#633806; } .c-amber > .ts { fill:#854F0B; }
+  @media (prefers-color-scheme: dark) {
+    .c-teal > rect, .c-teal > circle { fill:#085041; stroke:#5DCAA5; } .c-teal > .th { fill:#E1F5EE; } .c-teal > .ts { fill:#9FE1CB; }
+    .c-purple > rect, .c-purple > circle { fill:#3C3489; stroke:#AFA9EC; } .c-purple > .th { fill:#EEEDFE; } .c-purple > .ts { fill:#CECBF6; }
+    .c-amber > rect, .c-amber > circle { fill:#633806; stroke:#EF9F27; } .c-amber > .th { fill:#FAEEDA; } .c-amber > .ts { fill:#FAC775; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Land Map architecture</h1>
+<p>Status labels: ACTIVE, PARKED, FROZEN, DORMANT, ONE-TIME (defined in CLAUDE.md). Amber numbers match the improvement list at the bottom.</p>
+
+<h2>1. How a story reaches the map</h2>
+<svg viewBox="0 0 680 530" role="img"><title>How a story reaches the map</title><desc>Cowork research and a parked news cron feed review, which writes approved stories to the Worker and D1; the map reads stories and R2 tiles. Legislative pipeline and land-use data are parked.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="c-purple"><rect x="60" y="40" width="200" height="56" rx="8" stroke-width="0.5"/><text class="th" x="160" y="59" text-anchor="middle" dominant-baseline="central">Cowork research</text><text class="ts" x="160" y="79" text-anchor="middle" dominant-baseline="central">summaries, unit matches</text></g>
+<g><rect class="box" x="400" y="40" width="200" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="500" y="59" text-anchor="middle" dominant-baseline="central">Daily news cron</text><text class="ts" x="500" y="79" text-anchor="middle" dominant-baseline="central">parked, manual only</text></g>
+<line x1="170" y1="98" x2="250" y2="148" class="arr" marker-end="url(#arrow)"/>
+<line x1="490" y1="98" x2="410" y2="148" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<g class="c-purple"><rect x="180" y="150" width="320" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="169" text-anchor="middle" dominant-baseline="central">Review and approve</text><text class="ts" x="340" y="189" text-anchor="middle" dominant-baseline="central">review page or import script</text></g>
+<line x1="340" y1="208" x2="340" y2="258" class="arr" marker-end="url(#arrow)"/>
+<g class="c-teal"><rect x="180" y="260" width="320" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="279" text-anchor="middle" dominant-baseline="central">Cloudflare Worker + D1</text><text class="ts" x="340" y="299" text-anchor="middle" dominant-baseline="central">approved stories only go public</text></g>
+<line x1="340" y1="318" x2="340" y2="368" class="arr" marker-end="url(#arrow)"/>
+<text class="ts" x="352" y="348">/stories</text>
+<g class="c-teal"><rect x="180" y="370" width="320" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="389" text-anchor="middle" dominant-baseline="central">The map on Cloudflare Pages</text><text class="ts" x="340" y="409" text-anchor="middle" dominant-baseline="central">draws only units with stories</text></g>
+<g class="c-teal"><rect x="40" y="370" width="110" height="56" rx="8" stroke-width="0.5"/><text class="th" x="95" y="389" text-anchor="middle" dominant-baseline="central">R2 tiles</text><text class="ts" x="95" y="409" text-anchor="middle" dominant-baseline="central">land shapes</text></g>
+<line x1="152" y1="398" x2="178" y2="398" class="arr" marker-end="url(#arrow)"/>
+<g><rect class="box" x="40" y="458" width="600" height="44" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="340" y="474" text-anchor="middle" dominant-baseline="central">Parked, not deleted</text><text class="ts" x="340" y="491" text-anchor="middle" dominant-baseline="central">legislative pipeline (flag off), land-use data (not started)</text></g>
+</svg>
+
+<h2>2. Front-end files</h2>
+<svg viewBox="0 0 680 845" role="img"><title>Front-end files</title><desc>Entry points, active src modules, dormant or frozen modules, review page and static data, with improvement markers.</desc>
+<g class="c-teal"><rect x="40" y="30" width="600" height="116" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="50" dominant-baseline="central">Entry points (Vite builds two pages)</text>
+<text class="th" x="60" y="80" dominant-baseline="central">index.html</text><text class="ts" x="215" y="80" dominant-baseline="central">Map page markup: sidebar, legend, search box, panels</text>
+<text class="th" x="60" y="106" dominant-baseline="central">review.html</text><text class="ts" x="215" y="106" dominant-baseline="central">Review page shell, its own entry, no map libraries</text>
+<text class="th" x="60" y="132" dominant-baseline="central">vite.config.js</text><text class="ts" x="215" y="132" dominant-baseline="central">Builds both pages from one project</text></g>
+<g class="c-amber"><circle cx="618" cy="106" r="10" stroke-width="0.5"/><text class="th" x="618" y="106" text-anchor="middle" dominant-baseline="central">6</text><circle cx="618" cy="132" r="10" stroke-width="0.5"/><text class="th" x="618" y="132" text-anchor="middle" dominant-baseline="central">7</text></g>
+<g class="c-teal"><rect x="40" y="160" width="600" height="256" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="180" dominant-baseline="central">src/ — the map app (ACTIVE)</text>
+<text class="th" x="60" y="210" dominant-baseline="central">app.js</text><text class="ts" x="215" y="210" dominant-baseline="central">Entry: loads data, then starts UI, panel, map, search</text>
+<text class="th" x="60" y="236" dominant-baseline="central">state.js</text><text class="ts" x="215" y="236" dominant-baseline="central">Shared state and flags (SHOW_ALL_UNITS, RISK_LAYER)</text>
+<text class="th" x="60" y="262" dominant-baseline="central">data.js</text><text class="ts" x="215" y="262" dominant-baseline="central">Loads unit info and /stories, builds storiesByUnit</text>
+<text class="th" x="60" y="288" dominant-baseline="central">map.js</text><text class="ts" x="215" y="288" dominant-baseline="central">MapLibre + PMTiles layers, story filter, hover, click</text>
+<text class="th" x="60" y="314" dominant-baseline="central">ui.js</text><text class="ts" x="215" y="314" dominant-baseline="central">Info panel, legend, tooltip, agency toggles</text>
+<text class="th" x="60" y="340" dominant-baseline="central">search.js</text><text class="ts" x="215" y="340" dominant-baseline="central">Search bar over search-index.json, up to 8 results</text>
+<text class="th" x="60" y="366" dominant-baseline="central">news-panel.js</text><text class="ts" x="215" y="366" dominant-baseline="central">"In the News" feed, newest first, opens unit panel</text>
+<text class="th" x="60" y="392" dominant-baseline="central">style.css</text><text class="ts" x="215" y="392" dominant-baseline="central">All styling, about 1,000 lines in one file</text></g>
+<g class="c-amber"><circle cx="618" cy="262" r="10" stroke-width="0.5"/><text class="th" x="618" y="262" text-anchor="middle" dominant-baseline="central">4</text><circle cx="618" cy="288" r="10" stroke-width="0.5"/><text class="th" x="618" y="288" text-anchor="middle" dominant-baseline="central">2</text><circle cx="592" cy="288" r="10" stroke-width="0.5"/><text class="th" x="592" y="288" text-anchor="middle" dominant-baseline="central">8</text></g>
+<rect class="box" x="40" y="430" width="600" height="120" rx="12" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="60" y="450" dominant-baseline="central">DORMANT or FROZEN (kept, not running)</text>
+<text class="th" x="60" y="480" dominant-baseline="central">news.js</text><text class="ts" x="215" y="480" dominant-baseline="central">Story pins and clusters; built but never called</text>
+<text class="th" x="60" y="506" dominant-baseline="central">risk-list.js</text><text class="ts" x="215" y="506" dominant-baseline="central">At-risk units panel; off behind RISK_LAYER_ENABLED</text>
+<text class="th" x="60" y="532" dominant-baseline="central">congress.js</text><text class="ts" x="215" y="532" dominant-baseline="central">Bill links and threat labels for the frozen layer</text>
+<g class="c-amber"><circle cx="618" cy="480" r="10" stroke-width="0.5"/><text class="th" x="618" y="480" text-anchor="middle" dominant-baseline="central">2</text><circle cx="618" cy="506" r="10" stroke-width="0.5"/><text class="th" x="618" y="506" text-anchor="middle" dominant-baseline="central">8</text><circle cx="618" cy="532" r="10" stroke-width="0.5"/><text class="th" x="618" y="532" text-anchor="middle" dominant-baseline="central">8</text></g>
+<g class="c-purple"><rect x="40" y="564" width="600" height="92" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="584" dominant-baseline="central">Review page (separate bundle)</text>
+<text class="th" x="60" y="612" dominant-baseline="central">review.js</text><text class="ts" x="215" y="612" dominant-baseline="central">Approval queue: read, pick unit, write summary</text>
+<text class="th" x="60" y="638" dominant-baseline="central">review.css</text><text class="ts" x="215" y="638" dominant-baseline="central">Review page styling</text></g>
+<g class="c-amber"><circle cx="618" cy="612" r="10" stroke-width="0.5"/><text class="th" x="618" y="612" text-anchor="middle" dominant-baseline="central">6</text></g>
+<g class="c-teal"><rect x="40" y="670" width="600" height="122" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="690" dominant-baseline="central">public/data/ (static files served to the browser)</text>
+<text class="th" x="60" y="718" dominant-baseline="central">search-index.json</text><text class="ts" x="215" y="718" dominant-baseline="central">960 KB unit list: name, agency, bounds, acres</text>
+<text class="th" x="60" y="744" dominant-baseline="central">units-wy.json</text><text class="ts" x="215" y="744" dominant-baseline="central">Unit descriptions, Wyoming only (24 KB)</text>
+<text class="th" x="60" y="770" dominant-baseline="central">at-risk.geojson</text><text class="ts" x="215" y="770" dominant-baseline="central">FROZEN at-risk outlines, not loaded while flag is off</text></g>
+<g class="c-amber"><circle cx="618" cy="744" r="10" stroke-width="0.5"/><text class="th" x="618" y="744" text-anchor="middle" dominant-baseline="central">4</text></g>
+<rect x="40" y="811" width="10" height="10" rx="2" fill="#1D9E75"/><text class="ts" x="56" y="820">active</text>
+<rect x="110" y="811" width="10" height="10" rx="2" fill="#7F77DD"/><text class="ts" x="126" y="820">review page</text>
+<rect x="215" y="811" width="10" height="10" rx="2" fill="none" stroke="#888780" stroke-dasharray="2 2"/><text class="ts" x="231" y="820">dormant or frozen</text>
+<circle cx="372" cy="816" r="6" fill="#BA7517"/><text class="ts" x="384" y="820">improvement idea (numbers match the last list)</text>
+</svg>
+
+<h2>3. Back-end, Worker and pipeline files</h2>
+<svg viewBox="0 0 680 790" role="img"><title>Back-end files</title><desc>Worker, missing Cowork import script, parked news pipeline, one-time prep scripts, frozen legislative pipeline.</desc>
+<g class="c-teal"><rect x="40" y="30" width="600" height="116" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="50" dominant-baseline="central">Cloudflare Worker (worker/, deployed as land-map-upload)</text>
+<text class="th" x="60" y="80" dominant-baseline="central">index.js</text><text class="ts" x="272" y="80" dominant-baseline="central">/stories public; /ingest, /approve need key</text>
+<text class="th" x="60" y="106" dominant-baseline="central">schema.sql</text><text class="ts" x="272" y="106" dominant-baseline="central">D1 stories table and its status values</text>
+<text class="th" x="60" y="132" dominant-baseline="central">wrangler.toml.example</text><text class="ts" x="272" y="132" dominant-baseline="central">Template; real wrangler.toml is gitignored</text></g>
+<g class="c-amber"><circle cx="618" cy="80" r="10" stroke-width="0.5"/><text class="th" x="618" y="80" text-anchor="middle" dominant-baseline="central">6</text><circle cx="592" cy="80" r="10" stroke-width="0.5"/><text class="th" x="592" y="80" text-anchor="middle" dominant-baseline="central">3</text></g>
+<rect class="box" x="40" y="160" width="600" height="64" rx="12" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="60" y="180" dominant-baseline="central">Cowork import (does not exist yet)</text>
+<text class="th" x="60" y="206" dominant-baseline="central">import_cowork.py</text><text class="ts" x="272" y="206" dominant-baseline="central">Would validate, dedupe and approve a batch</text>
+<g class="c-amber"><circle cx="618" cy="206" r="10" stroke-width="0.5"/><text class="th" x="618" y="206" text-anchor="middle" dominant-baseline="central">1</text></g>
+<rect class="box" x="40" y="238" width="600" height="148" rx="12" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="60" y="258" dominant-baseline="central">News pipeline (PARKED, manual run only)</text>
+<text class="th" x="60" y="288" dominant-baseline="central">news-pipeline.yml</text><text class="ts" x="272" y="288" dominant-baseline="central">GitHub Actions; the cron line is commented out</text>
+<text class="th" x="60" y="314" dominant-baseline="central">fetch_news.py</text><text class="ts" x="272" y="314" dominant-baseline="central">GDELT + Google News search → news-raw.json</text>
+<text class="th" x="60" y="340" dominant-baseline="central">generate_stories.py</text><text class="ts" x="272" y="340" dominant-baseline="central">Posts candidates to /ingest, rebuilds index</text>
+<text class="th" x="60" y="366" dominant-baseline="central">run_news.bat</text><text class="ts" x="272" y="366" dominant-baseline="central">Runs those two steps on your machine</text>
+<g class="c-teal"><rect x="40" y="400" width="600" height="148" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="420" dominant-baseline="central">ONE-TIME data prep (Python, scripts/)</text>
+<text class="th" x="60" y="450" dominant-baseline="central">gdb_to_geojson.py</text><text class="ts" x="272" y="450" dominant-baseline="central">PAD-US geodatabase zip → GeoJSON</text>
+<text class="th" x="60" y="476" dominant-baseline="central">build_national_geojson.py</text><text class="ts" x="272" y="476" dominant-baseline="central">Merge state files into one national file</text>
+<text class="th" x="60" y="502" dominant-baseline="central">build_name_index.py</text><text class="ts" x="272" y="502" dominant-baseline="central">Unit name → agency and bounds index</text>
+<text class="th" x="60" y="528" dominant-baseline="central">upload_to_r2.py</text><text class="ts" x="272" y="528" dominant-baseline="central">Multipart upload of tiles and indexes to R2</text></g>
+<rect class="box" x="40" y="562" width="600" height="206" rx="12" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="60" y="582" dominant-baseline="central">Legislative pipeline (FROZEN, do not touch)</text>
+<text class="th" x="60" y="612" dominant-baseline="central">fetch_bills.py</text><text class="ts" x="272" y="612" dominant-baseline="central">Pulls bills from the Congress.gov API</text>
+<text class="th" x="60" y="638" dominant-baseline="central">match_bills.py</text><text class="ts" x="272" y="638" dominant-baseline="central">Matches bill text to unit names</text>
+<text class="th" x="60" y="664" dominant-baseline="central">classify_risk.py</text><text class="ts" x="272" y="664" dominant-baseline="central">Risk level 1 to 5 from bill status</text>
+<text class="th" x="60" y="690" dominant-baseline="central">auto_accept.py</text><text class="ts" x="272" y="690" dominant-baseline="central">Exact matches go to reviewed-matches.json</text>
+<text class="th" x="60" y="716" dominant-baseline="central">generate_at_risk.py</text><text class="ts" x="272" y="716" dominant-baseline="central">Builds public/data/at-risk.geojson</text>
+<text class="th" x="60" y="742" dominant-baseline="central">run_legislative.bat</text><text class="ts" x="272" y="742" dominant-baseline="central">Runs the whole chain locally</text>
+</svg>
+
+<h2>4. Docs, rules and local files</h2>
+<svg viewBox="0 0 680 260" role="img"><title>Docs and local files</title><desc>README, CLAUDE.md, CODEMAP, these diagrams, Cowork brief and the local data folder.</desc>
+<g class="c-purple"><rect x="40" y="30" width="600" height="202" rx="12" stroke-width="0.5"/>
+<text class="th" x="60" y="50" dominant-baseline="central">Docs, rules and local files</text>
+<text class="th" x="60" y="80" dominant-baseline="central">README.md</text><text class="ts" x="215" y="80" dominant-baseline="central">Status, live stories, file index, runbooks, decisions</text>
+<text class="th" x="60" y="106" dominant-baseline="central">CLAUDE.md</text><text class="ts" x="215" y="106" dominant-baseline="central">Agent rules and status labels, not in git</text>
+<text class="th" x="60" y="132" dominant-baseline="central">docs/CODEMAP.md</text><text class="ts" x="215" y="132" dominant-baseline="central">Per-module exports, dependencies, gotchas</text>
+<text class="th" x="60" y="158" dominant-baseline="central">docs/architecture.html</text><text class="ts" x="215" y="158" dominant-baseline="central">These diagrams</text>
+<text class="th" x="60" y="184" dominant-baseline="central">COWORK-BRIEF.md</text><text class="ts" x="215" y="184" dominant-baseline="central">What Cowork gathers and the exact story data shape</text>
+<text class="th" x="60" y="210" dominant-baseline="central">data/</text><text class="ts" x="215" y="210" dominant-baseline="central">Local staging (3 GB PAD-US); 2 frozen JSON files tracked</text></g>
+</svg>
+
+<h2>5. Improvement ideas</h2>
+<svg viewBox="0 0 680 620" role="img"><title>Improvement ideas</title><desc>Eight numbered ideas grouped do next, soon, later.</desc>
+<text class="th" x="40" y="36" dominant-baseline="central">Do next</text>
+<rect class="box" x="40" y="52" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="77" r="11" stroke-width="0.5"/><text class="th" x="66" y="77" text-anchor="middle" dominant-baseline="central">1</text></g>
+<text class="th" x="92" y="68" dominant-baseline="central">Build scripts/import_cowork.py</text><text class="ts" x="92" y="88" dominant-baseline="central">Turn the one-off approve script into a repeatable importer for Cowork batches</text>
+<rect class="box" x="40" y="110" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="135" r="11" stroke-width="0.5"/><text class="th" x="66" y="135" text-anchor="middle" dominant-baseline="central">2</text></g>
+<text class="th" x="92" y="126" dominant-baseline="central">Check tiny units at national zoom</text><text class="ts" x="92" y="146" dominant-baseline="central">Chaco is 33k acres and may vanish when zoomed out; news.js pins already exist</text>
+<text class="th" x="40" y="186" dominant-baseline="central">Soon</text>
+<rect class="box" x="40" y="202" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="227" r="11" stroke-width="0.5"/><text class="th" x="66" y="227" text-anchor="middle" dominant-baseline="central">3</text></g>
+<text class="th" x="92" y="218" dominant-baseline="central">Cache /stories at the edge</text><text class="ts" x="92" y="238" dominant-baseline="central">Every visit queries D1, but stories change only a few times a month</text>
+<rect class="box" x="40" y="260" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="285" r="11" stroke-width="0.5"/><text class="th" x="66" y="285" text-anchor="middle" dominant-baseline="central">4</text></g>
+<text class="th" x="92" y="276" dominant-baseline="central">Unit descriptions beyond Wyoming</text><text class="ts" x="92" y="296" dominant-baseline="central">units-wy.json is the only description source; other states have none</text>
+<rect class="box" x="40" y="318" width="600" height="50" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><g class="c-amber"><circle cx="66" cy="343" r="11" stroke-width="0.5"/><text class="th" x="66" y="343" text-anchor="middle" dominant-baseline="central">5</text></g>
+<text class="th" x="92" y="334" dominant-baseline="central">Repo hygiene (done 2026-11-18)</text><text class="ts" x="92" y="354" dominant-baseline="central">worker/ rename, status labels, wrangler example, agent-oriented docs</text>
+<text class="th" x="40" y="394" dominant-baseline="central">Later</text>
+<rect class="box" x="40" y="410" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="435" r="11" stroke-width="0.5"/><text class="th" x="66" y="435" text-anchor="middle" dominant-baseline="central">6</text></g>
+<text class="th" x="92" y="426" dominant-baseline="central">Protect the review page</text><text class="ts" x="92" y="446" dominant-baseline="central">A shared key typed into a public page; consider Cloudflare Access</text>
+<rect class="box" x="40" y="468" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="493" r="11" stroke-width="0.5"/><text class="th" x="66" y="493" text-anchor="middle" dominant-baseline="central">7</text></g>
+<text class="th" x="92" y="484" dominant-baseline="central">Add a build check</text><text class="ts" x="92" y="504" dominant-baseline="central">Run vite build in GitHub Actions on PRs; a few tests for data.js</text>
+<rect class="box" x="40" y="526" width="600" height="50" rx="8" stroke-width="0.5"/><g class="c-amber"><circle cx="66" cy="551" r="11" stroke-width="0.5"/><text class="th" x="66" y="551" text-anchor="middle" dominant-baseline="central">8</text></g>
+<text class="th" x="92" y="542" dominant-baseline="central">Isolate frozen legislative code</text><text class="ts" x="92" y="562" dominant-baseline="central">Flag branches run through map.js and ui.js; move out only if unfrozen</text>
+</svg>
+</main>
+</body>
+</html>

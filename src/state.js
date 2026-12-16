@@ -7,9 +7,26 @@ export const hidden = new Set(DEFAULT_HIDDEN);
 // See CLAUDE.md for context on why this is currently off.
 export const RISK_LAYER_ENABLED = false;
 
+// false = draw only units that have at least one matched news story (the current product).
+// true  = draw every PAD-US unit, as the old full map did (tagged `all-units-v1` in git).
+// Search "SHOW_ALL_UNITS" for every touch point.
+// Currently true (2026-11-19): news is set aside while the map viewing experience is built out.
+export const SHOW_ALL_UNITS = true;
+
+// true  = topo + 3D look: terrain, hillshade, contours, tilt when zoomed in (AWS Terrain Tiles, no key).
+// false = flat 2D map without terrain, hillshade or contours.
+// Search "TERRAIN_ENABLED" for every touch point.
+export const TERRAIN_ENABLED = true;
+
+// true  = USGS National Map satellite imagery (public domain, no key, US only) under roads and labels.
+// false = paper-toned topo basemap with hillshade.
+// Search "SATELLITE_ENABLED" for every touch point.
+export const SATELLITE_ENABLED = true;
+
 export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
+  selectedUnit: null,
   parentLineText: "",
   showRiskLayer: RISK_LAYER_ENABLED,
 

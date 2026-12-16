@@ -1,297 +1,69 @@
 # US Public Lands at Risk
 
-The first centralized news and threat tracker for US federal land. The goal: anyone who hikes, hunts, camps, ranches, or lives near public land should be able to open this map, see what's happening to the land they use, and know exactly who to call or write to do something about it.
+An interactive 3D map of threats to America's public land: land sales and transfers, mining and drilling leases, monument cuts, rule rollbacks, and the lawsuits fighting them. It's for anyone who hikes, hunts, camps, ranches or lives near federal land and wants to know what's happening to it and who to call.
 
-**Live map:** https://land-map.pages.dev
+**Status: early, under active development.** Live prototype: https://land-map-6cd.pages.dev
 
----
+## Goals
 
-## Vision
-
-Three questions drive the product:
-
-1. **What's happening to this land?** News articles, in plain language, tell the story better than raw legislation. A story saying "BLM proposes selling 500,000 acres of Utah rangeland" is more useful to most people than reading the bill text. The core of the MVP is surfacing that coverage, matched to the specific polygons on the map.
-
-2. **How threatened is it, and by whom?** Where we can, we connect stories and actions to specific bills, agencies, and legislators — so users have a direct line to accountability, not just awareness.
-
-3. **What is this land actually used for?** Drilling, grazing, recreation, timber, conservation? This context makes threats legible. A mining proposal means something different on a wilderness study area than on an active oil field. This is a future dimension — data exists but requires work to surface cleanly.
-
----
-
-## MVP definition
-
-The MVP is a working news layer: readers visit the map, see pins on the land that's in the news, click a pin, read the story, and find out who manages that land and who represents them. Everything else — legislative tracking, use-type overlays, GitHub Actions automation — is secondary to shipping that.
-
-**Priority order:**
-1. **News pipeline** — fetch articles → match to land units → show pins on map ← build this next
-2. **Legislative pipeline** — already partially built; deprioritized until news MVP ships. Reading bill text to extract land names is genuinely hard; news articles use plain language and are easier to match accurately.
-3. **Land use data** — what is each parcel used for? Possible sources: BLM RMP documents, USFS forest plans, Recreation.gov activity data. Deferred until news and legislative pipelines are stable.
-
----
-
-## What's on the map now
-
-**Base layer** — 652,827 land units from PAD-US (USGS), colored by managing agency (BLM, USFS, NPS, FWS, Tribal, etc.). Served as PMTiles from Cloudflare R2.
-
-**At-risk layer** — Units with manually confirmed legislative threats, outlined by severity. The legislative pipeline is partially built but not automated; these were entered by hand.
-
-| Level | Label | Trigger |
-|---|---|---|
-| 1 | Watch | Bill introduced |
-| 2 | Elevated | Passed committee |
-| 3 | High | Passed one chamber |
-| 4 | Critical | Enrolled / presented to President |
-| 5 | Active | Enacted into law |
-
-**Currently tracked (as of 2026-05-06):**
-
-| Unit | Agency | Level | Bill / Law |
-|---|---|---|---|
-| Arctic National Wildlife Refuge | FWS | 5 Active | HJRES-131 / PL 119-52 — Coastal Plain oil leasing restored |
-| Superior National Forest | USFS | 5 Active | HJRES-140 / PL 119-85 — Boundary Waters mining withdrawal reversed |
-| Central Yukon Field Office | BLM | 5 Active | HJRES-106 / PL 119-50 — 22M-acre RMP nullified |
-| Buffalo Field Office | BLM | 5 Active | HJRES-130 / PL 119-51 — RMP rollback |
-| Miles City Field Office | BLM | 5 Active | HJRES-104 / PL 119-48 — RMP rollback |
-| North Dakota Field Office | BLM | 5 Active | HJRES-105 / PL 119-49 — RMP rollback |
-| Yosemite National Park | NPS | 2 Elevated | HR-4041 — forest management exemptions |
-| Harpers Ferry NHP | NPS | 1 Watch | S-2280 — land transfer |
-| Talladega National Forest | USFS | 1 Watch | bill pending |
-| Capitol Reef National Park | NPS | 1 Watch | bill pending |
-| Gateway National Recreation Area | NPS | 1 Watch | bill pending |
-| Gateway Arch National Park | NPS | 1 Watch | bill pending |
-
----
-
-## Repository layout
-
-```
-src/                        Frontend (Vite + Vanilla JS)
-  app.js                    Entry point — boots data, UI, map
-  map.js                    MapLibre setup, layers, hover/click handlers
-  news.js                   Clustered news-pin layer + click → info panel
-  ui.js                     Info panel, legend, tooltip
-  risk-list.js              At-risk units floating panel (hidden; RISK_LAYER_ENABLED flag)
-  data.js                   Agency colors/labels, PAD-US field helpers, data loader
-  state.js                  Shared app state + RISK_LAYER_ENABLED feature flag
-  congress.js               Bill URL builder, threat type labels/colors
-  style.css
-
-scripts/                    Data pipeline (Python 3, venv at scripts/venv/)
-
-  — News pipeline —
-  fetch_news.py             Fetch RSS feeds from 18 conservation/land outlets → news-raw.json
-  tag_stories.py            Match article text to PAD-US unit names → news-tagged.json
-  generate_stories.py       Merge auto + hand-curated → stories.json / stories.geojson
-
-  — Legislative pipeline (deprioritized; hidden behind feature flag) —
-  fetch_bills.py            Pull recent bills from Congress.gov API
-  match_bills.py            Match bill text against PAD-US unit names
-  classify_risk.py          Assign risk level 1–5 from bill status
-  auto_accept.py            Move exact matches → reviewed-matches.json
-  generate_at_risk.py       Dissolve PAD-US geometry → at-risk.geojson
-
-  — Shared utilities —
-  upload_to_r2.py           Multipart upload to Cloudflare R2
-  gdb_to_geojson.py         One-time: PAD-US GDB zip → GeoJSON
-  build_national_geojson.py One-time: combine per-state GeoJSONs into national file
-  build_name_index.py       One-time: build unit-name → agency/bbox lookup index
-
-.github/workflows/
-  news-pipeline.yml         Daily cron: fetch → tag → generate → commit + push
-
-upload-worker/              Cloudflare Worker for large R2 uploads (>300MB)
-  index.js
-  wrangler.toml
-
-public/data/                Static files served to the browser
-  at-risk.geojson           At-risk unit boundaries + risk metadata
-  stories.json              News stories matched to land units  ← pipeline output
-  stories-by-unit.json      Unit name → [story ids] mapping  ← pipeline output
-  stories.geojson           GeoJSON Points (one per unit) for map news pins  ← pipeline output
-  units-wy.json             Unit descriptions (Wyoming only, for info panel)
-
-data/                       Local pipeline staging — gitignored, never commit
-  pad-us-national.geojson   Full national PAD-US (652k features, ~3GB)
-  unit-name-index.json      Unit name → agency/bbox lookup (also on R2 for CI)
-  news-raw.json             Raw RSS fetch output
-  news-tagged.json          Articles with matched PAD-US units
-  bills-raw.json            Raw Congress.gov fetch output
-  pending-review.json       Matched bills awaiting review
-  reviewed-matches.json     Accepted matches — source of truth for the at-risk layer
-
-run_news.bat                Runs the full news pipeline locally (steps 1–3)
-run_all.bat                 Runs the full legislative pipeline locally (steps 1–5)
-```
-
----
-
-## Local dev
-
-**Start the dev server:**
-```
-npm run dev
-```
-Opens at http://localhost:5173. Tiles load from Cloudflare R2 — no local PMTiles file needed.
-
-**Python venv** (one-time setup):
-```
-python -m venv scripts/venv
-scripts\venv\Scripts\pip install geopandas pyogrio requests feedparser sgmllib3k
-```
-
-**`.env` file** (create at project root, never commit):
-```
-CONGRESS_API_KEY=<key from api.congress.gov — free>
-UPLOAD_SECRET=<shared secret matching the upload-worker>
-```
-
----
-
-## Running the news pipeline
-
-```
-run_news.bat
-```
-
-Or step by step:
-```bat
-scripts\venv\Scripts\python.exe scripts\fetch_news.py --days 90
-scripts\venv\Scripts\python.exe scripts\tag_stories.py
-scripts\venv\Scripts\python.exe scripts\generate_stories.py
-```
-
-After `generate_stories.py` finishes, commit the three output files and push:
-```
-git add public/data/stories.json public/data/stories-by-unit.json public/data/stories.geojson
-git commit -m "chore: refresh news stories"
-git push
-```
-
-**GitHub Actions automation:** `.github/workflows/news-pipeline.yml` runs this automatically every day at 6 AM UTC. It downloads `unit-name-index.json` from R2, so you must upload it once before enabling the workflow:
-```
-scripts\venv\Scripts\python.exe scripts\upload_to_r2.py data\unit-name-index.json unit-name-index.json
-```
-
----
-
-## Running the legislative pipeline
-
-```
-run_all.bat
-```
-
-Or step by step:
-```bat
-scripts\venv\Scripts\python.exe scripts\fetch_bills.py --hours 24
-scripts\venv\Scripts\python.exe scripts\match_bills.py
-scripts\venv\Scripts\python.exe scripts\classify_risk.py
-scripts\venv\Scripts\python.exe scripts\auto_accept.py
-set OGR_GEOJSON_MAX_OBJ_SIZE=0
-scripts\venv\Scripts\python.exe scripts\generate_at_risk.py
-```
-
-After `generate_at_risk.py` finishes, commit `public/data/at-risk.geojson` and push — Cloudflare Pages redeploys automatically.
-
-**Upload a large file to R2:**
-```
-scripts\venv\Scripts\python.exe scripts\upload_to_r2.py <local_file> <r2_key>
-```
-
----
-
-## Rebuilding the PAD-US tile pipeline (one-time, WSL required)
-
-Only needed when the underlying land boundary data changes (approximately annually).
-
-```bash
-# 1. Download PAD-US state GDB zips from USGS ScienceBase:
-#    https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004
-
-# 2. Convert each state zip to GeoJSON (Windows)
-scripts/venv/Scripts/python.exe scripts/gdb_to_geojson.py data/<STATE>.zip data/pad-us-<st>.geojson
-
-# 3. Combine into national GeoJSON (Windows)
-scripts/venv/Scripts/python.exe scripts/build_national_geojson.py
-
-# 4. Build unit name index (Windows)
-scripts/venv/Scripts/python.exe scripts/build_name_index.py data/pad-us-national.geojson data/unit-name-index.json
-
-# 5. GeoJSON → MBTiles (WSL — write to /tmp, not OneDrive, to avoid SQLite issues)
-tippecanoe -o /tmp/pad-us-national.mbtiles -z14 -Z4 -l padus --drop-densest-as-needed data/pad-us-national.geojson
-
-# 6. MBTiles → PMTiles (WSL)
-pmtiles convert /tmp/pad-us-national.mbtiles /tmp/pad-us-national.pmtiles
-
-# 7. Upload to R2
-scripts\venv\Scripts\python.exe scripts\upload_to_r2.py /tmp/pad-us-national.pmtiles pad-us-national.pmtiles
-```
-
-**Known gaps:** AZ, IA, NH, WI state zips not yet downloaded. Alaska features that cross the antimeridian (Arctic NWR coastal plain, Aleutian Islands WA, Papahanaumokuakea) are filtered in `src/map.js → BAD_GEOMETRY_UNITS` until the pipeline handles antimeridian splits.
-
----
-
-## How the legislative pipeline works
-
-```
-Congress.gov API
-      │
-      ▼
-fetch_bills.py          Pulls bills updated in last N hours matching land keywords.
-      │                 Output: data/bills-raw.json
-      ▼
-match_bills.py          Downloads bill XML, strips tags, searches for PAD-US unit
-      │                 names (exact + fuzzy). Filters to BLM/USFS/NPS/FWS/USBR/DOD.
-      │                 Output: data/pending-review.json
-      ▼
-classify_risk.py        Maps latest_action text → risk level 1–5 via regex rules.
-      │                 Escalation: CRA resolutions min L2, companion bills +1, etc.
-      │                 Annotates pending-review.json in-place.
-      ▼
-auto_accept.py          Moves exact-match entries → data/reviewed-matches.json.
-      │                 Fuzzy matches remain in pending-review.json for manual review.
-      ▼
-generate_at_risk.py     For each accepted match, dissolves PAD-US polygon(s) by unit
-                        name. Complex BLM checkerboard units get morphological closing
-                        (buffer +1700m → buffer −1200m) to produce clean outer
-                        boundaries. Sanity check rejects dissolves spanning >8° lat
-                        (name collision across states).
-                        Output: public/data/at-risk.geojson
-```
-
-`data/reviewed-matches.json` is the human-curated source of truth. Entries with `"exclude": true` are skipped by the generator (false positives, protective bills). Entries can be added manually for threats the matcher didn't catch.
-
----
-
-## Roadmap
-
-### Done
-- [x] National PAD-US base map (652,827 features, zoom 4–14)
-- [x] At-risk border layer (5-level risk spectrum, morphological closing for BLM checkerboard geometry)
-- [x] Congress.gov legislative pipeline: fetch → match → classify → auto-accept → generate
-- [x] 12 at-risk units tracked (6 enacted / 1 elevated / 5 watch) — hidden behind `RISK_LAYER_ENABLED` flag pending news MVP
-- [x] **News pipeline** (2026-05-06): `fetch_news.py` (18 RSS sources) → `tag_stories.py` (9,824 federal units) → `generate_stories.py` → `stories.geojson`
-- [x] **News pin layer**: clustered orange circles on the map, click pin → info panel with story cards
-- [x] GitHub Actions daily cron (`news-pipeline.yml`) — downloads index from R2, refreshes stories, commits + pushes
-- [x] Info panel: agency badge, story cards with headline/source/date/tags
+### Now
+- **3D terrain map:** satellite imagery, terrain, contour lines, fly-to on click, and floating unit labels (in progress on `topo-terrain`)
+- **Research import tool:** validate, dedupe and match batches of researched stories to PAD-US units, then send them to review
+- **Small units at national zoom:** clustered pins or minimum-size markers, so a 40-acre monument isn't invisible next to a 2-million-acre forest
+- **All 50 states:** fill in the four states missing from the national tiles (AZ, IA, NH, WI) and write unit descriptions beyond Wyoming
+- **Mobile layout,** plus an embeddable map for newsrooms and advocacy groups
 
 ### Next
-- [ ] Upload `unit-name-index.json` to R2 to activate GitHub Actions automation
-- [ ] Expand RSS source list and tune matcher to increase hit rate (currently ~1.4% of articles match a named unit)
-- [ ] Re-enable legislative risk layer (`RISK_LAYER_ENABLED = true`) once news layer is proven stable
-- [ ] Mobile layout
-- [ ] Land use data — what is each parcel used for? (BLM RMP documents, USFS forest plans, Recreation.gov)
-- [ ] Embed code
+- **Track every way a threat arrives:** Federal Register notices, BLM lease sales, NEPA documents and comment periods, mining claims, and federal court dockets, alongside the news
+- **Bring back the legislative layer** with better bill-to-land matching: name matching, PLSS legal descriptions and an LLM reading the full bill text, with a person approving each match
+- **Comment-period tracker:** open public comment periods with deadlines and a direct link to comment
+- **"Watch this land":** alerts when a place you care about gets a new story, lease sale or rule change
+- **Who to contact:** congressional districts that overlap each unit, with their representatives
+- **Land-use layers:** grazing allotments, oil and gas leases, mining claims, timber sales, wildfire perimeters
 
----
+### Moonshots
+- **Automatic boundary-change detection:** diff each annual PAD-US release to catch monument cuts, transfers and disposals as soon as the data shows them
+- **Satellite change detection** (Sentinel-2 / Landsat) to flag new roads, well pads and mines on public land
+- **A time slider for every unit:** its boundaries, protections and threats across decades
+- **A threat score for every unit,** combining legislation, litigation, leasing and news signals
+- **An open API and dataset** of threats to US public land for journalists and researchers
+- **State trust lands,** which are sold off far more often than federal land
 
-## Infrastructure
+## Technical highlights
 
-| Service | Use | Free tier limit |
-|---|---|---|
-| Cloudflare R2 | PMTiles + GeoJSON hosting | 10 GB storage, 10M reads/month |
-| Cloudflare Pages | Frontend hosting | 500 builds/month |
-| GitHub Actions | Pipeline automation | Unlimited (public repo) |
-| Congress.gov API | Bill text + status | Free with API key |
-| OpenFreeMap | Base map tiles | Free, no key required |
+**National vector tiles with no tile server.** The whole USGS protected-areas database (PAD-US: 652,827 units, about 3 GB of GeoJSON) is converted from per-state FileGDBs with GDAL and geopandas, tiled with tippecanoe (zoom 4–14), and packed into one PMTiles archive on Cloudflare R2. The browser reads tiles straight out of that archive with HTTP range requests, so there's nothing to run and hosting is free.
 
-R2 public URL: `https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/`
+**3D terrain from open data, built in the browser.** MapLibre GL draws USGS satellite imagery on top of AWS Terrain Tiles (Terrarium-encoded elevation). Contour lines are generated client-side from the same elevation tiles with `maplibre-contour`. A paper-toned topo mode adds hillshading from that data too. The camera tilts as you zoom in, and clicking a unit flies to an angled view with a label anchored to the terrain.
+
+**Fast interaction across 650k features.** Hover and selection use MapLibre feature-state (`promoteId`) instead of restyling layers. The old approach re-rendered every tile on every mouse move. Search runs over a prebuilt 1 MB name index, so it needs no backend.
+
+**Serverless backend on free tiers.** A Cloudflare Worker plus D1 (SQLite at the edge) serves the story API and a review queue: ingest, then pending, then approve or reject, with duplicates dropped by URL. The same Worker handles multipart uploads to R2, so multi-gigabyte tile archives get through the 100 MB request limit. The whole stack costs $0 a month.
+
+**Two Python data pipelines:**
+- **News discovery** (parked): queries GDELT and Google News and filters to mainstream outlets *after* the query, because Google's `site:` operator silently drops the other search terms. GDELT is treated as best-effort: its one-request-per-5-seconds limit is per IP and shared with everyone else on a cloud runner, so when it's rate-limited the run carries on with Google News. Runs on GitHub Actions.
+- **Legislation** (paused): pulls bills from the Congress.gov API and fetches the full bill XML. It matches bill text to PAD-US units by exact and normalized name, flags bills that contain PLSS legal descriptions (`T. 27 N., R. 78 W.`), and scores each bill's risk from 1 to 5 by how far it has moved. Only exact-name matches are accepted automatically, into a curated matches file that's edited by hand. BLM "checkerboard" parcels are merged into readable outlines by buffering each unit out 1,700 m and back in 1,200 m.
+
+**Human in the loop, on purpose.** News sources usually return only a title and a URL, and paywalls, bot blocking and JS-rendered pages make scraping unreliable. So a person confirms every story-to-land match. Research done in AI-assisted research sessions arrives as structured data and goes through the same review queue.
+
+```
+AI-assisted research ─┐                    GitHub Actions (news discovery)
+                      ▼                                │ fetch_news.py → generate_stories.py
+          import / review.html  ◄── /pending ── Worker /ingest (status = pending)
+                      │ /approve/<id>
+                      ▼
+  Cloudflare Worker + D1 ── GET /stories (public, approved only) ──┐
+                                                                   ▼
+  R2: pad-us-national.pmtiles (z4–14, range requests) ──► Map (Vite + MapLibre GL, Cloudflare Pages)
+  OpenFreeMap (roads, labels) · USGS imagery · AWS Terrain Tiles → terrain, hillshade, contours ──►
+```
+
+**Stack:** MapLibre GL JS · PMTiles · Vite · vanilla JS modules · Cloudflare Pages, Workers, D1, R2 · Python (geopandas, pyogrio, GDAL) · tippecanoe · GitHub Actions
+
+## Run it
+
+```
+npm install
+npm run dev    # http://localhost:5173
+```
+
+Tiles stream from R2, so there's nothing to download first. Status, runbooks and design decisions are in [docs/OPERATIONS.md](docs/OPERATIONS.md). The file map is [docs/CODEMAP.md](docs/CODEMAP.md), and the diagrams are in [docs/architecture.html](docs/architecture.html).

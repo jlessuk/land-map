@@ -1,6 +1,8 @@
 # ============================================================
 # LARGE DATA FILES — never commit, always use R2 for tiles
 # ============================================================
+# Exception: data/reviewed-matches.json and data/false-positives.json predate this rule and stay
+# tracked (curated data for the FROZEN legislative pipeline). Don't add more.
 data/*.geojson
 data/*.json
 data/*.json.gz
@@ -80,3 +82,8 @@ logs/
 tmp/
 temp/
 .cache/
+
+.claude/.edit-count
+
+# local scratch work
+.scratch/
