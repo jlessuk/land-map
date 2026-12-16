@@ -4,7 +4,7 @@ An interactive 3D map of threats to America's public land (sales, transfers, min
 
 **Status:** early, under active development · **Live prototype:** https://land-map-6cd.pages.dev · **License:** MIT
 
-Much of 2026's work happened locally and on side branches. As of December 2026 it's merged here, and the project is spinning back up.
+Much of late 2026's work happened locally and on side branches. As of December 2026 it's merged here, and the project is spinning back up.
 
 ## Goals
 
