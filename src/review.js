@@ -6,8 +6,8 @@
  */
 
 import "./review.css";
+import { WORKER_URL } from "./config.js";
 
-const WORKER_URL = "https://land-map-upload.jonahdaxlessuk.workers.dev";
 const SECRET_KEY = "land-map-review-secret";
 
 const TAG_OPTIONS = ["sale-risk", "budget-cut", "legislation", "public-comment", "wildlife-management", "forest-plan"];

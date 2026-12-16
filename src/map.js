@@ -4,6 +4,7 @@ import mlcontour from 'maplibre-contour';
 import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED, SATELLITE_ENABLED } from './state.js';
 import { GROUPS, findParentUnit, agencyColors, getAgencyLabel } from './data.js';
 import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
+import { TILES_URL } from './config.js';
 
 let map;
 
@@ -92,7 +93,7 @@ export function applyVisibility() {
   if (map.getLayer("padus-designation-line")) map.setFilter("padus-designation-line", ["all", f, IS_DESIGNATION]);
 
   const riskVis = state.showRiskLayer ? "visible" : "none";
-  for (const id of ["padus-risk-blob", "padus-exact-risk-fill", "padus-exact-risk-border", "padus-fws-selected"]) {
+  for (const id of ["padus-risk-blob", "padus-exact-risk-fill", "padus-exact-risk-border", "padus-selected"]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", riskVis);
   }
 
@@ -172,10 +173,10 @@ function hideUnitLabel() {
 }
 
 export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = null) {
-  if (!map || !map.getLayer("padus-fws-selected")) return;
+  if (!map || !map.getLayer("padus-selected")) return;
   setSelectedUnit(unitName || null);
   if (!unitName) hideUnitLabel();
-  map.setFilter("padus-fws-selected", ["==", ["get", "Unit_Nm"], unitName || ""]);
+  map.setFilter("padus-selected", ["==", ["get", "Unit_Nm"], unitName || ""]);
 
   // Risk border colors (vivid saturated) → darken for visibility
   const rlStr = riskLevel ? String(riskLevel) : null;
@@ -186,9 +187,9 @@ export function updateSelectedFilter(unitName, riskLevel = null, agencyCode = nu
   let color = darken(baseColor, 0.55);
   if (rlStr && RISK_BORDER[rlStr]) color = RISK_BORDER[rlStr];
 
-  map.setPaintProperty("padus-fws-selected", "line-color", color);
-  map.setPaintProperty("padus-fws-selected", "line-width", rlStr ? 5 : 4);
-  map.setPaintProperty("padus-fws-selected", "line-opacity", 1);
+  map.setPaintProperty("padus-selected", "line-color", color);
+  map.setPaintProperty("padus-selected", "line-width", rlStr ? 5 : 4);
+  map.setPaintProperty("padus-selected", "line-opacity", 1);
 }
 
 function clearHover() {
@@ -403,11 +404,7 @@ export function initMap() {
     maxTileCacheSize: 1000,   // Significantly larger cache for national-scale panning
     prefetchZoomDelta: 2,     // Load tiles 2 zoom levels ahead for smoother zooming
     renderWorldCopies: true,
-    collectResourceTiming: true,
     localIdeographFontFamily: 'sans-serif',
-    transformRequest: (url) => {
-      return { url };
-    }
   });
 
   // Show/hide a loading indicator while tiles are fetching
@@ -433,7 +430,7 @@ export function initMap() {
 
     map.addSource("padus", {
       type: "vector",
-      url: "pmtiles://https://pub-bdc2c7b1ac9a4433b370860680b9321f.r2.dev/pad-us-national.pmtiles",
+      url: `pmtiles://${TILES_URL}`,
       promoteId: "Unit_Nm"   // feature id for hover feature-state
     });
 
@@ -590,7 +587,7 @@ export function initMap() {
       }
     });
     map.addLayer({
-      id: "padus-fws-selected",
+      id: "padus-selected",
       type: "line",
       source: "padus",
       "source-layer": "padus",
@@ -656,7 +653,7 @@ export function initMap() {
                 10, 0.95
               ]
             }
-          }, "padus-fws-selected");
+          }, "padus-selected");
 
           // Subtle risk-colored border on exact parcels — fades in at zoom 7
           map.addLayer({
@@ -679,7 +676,7 @@ export function initMap() {
                 10, 0.85
               ]
             }
-          }, "padus-fws-selected");
+          }, "padus-selected");
         })
         .catch(err => console.error("Failed to load at-risk exact layers", err));
     }

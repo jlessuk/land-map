@@ -1,4 +1,5 @@
 import { state, RISK_TAGS } from './state.js';
+import { WORKER_URL } from './config.js';
 
 export const GROUPS = [
   { id: "blm",    label: "BLM",                 color: "#D4A843", names: ["BLM"] },
@@ -55,7 +56,7 @@ export function getAgencyLabel(code) {
   return code;
 }
 
-export const STORIES_API = "https://land-map-upload.jonahdaxlessuk.workers.dev/stories";
+export const STORIES_API = `${WORKER_URL}/stories`;
 
 export async function loadData() {
   try {

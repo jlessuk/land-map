@@ -1,7 +1,7 @@
 /**
  * search.js
  * Top-center land unit search bar.
- * Loads search-index.json (federal units only, ~788KB), does live substring
+ * Loads search-index.json (8,497 federal units, ~1 MB), does live substring
  * matching as the user types, shows a dropdown of up to 8 results.
  * Clicking a result calls flyToUnit() to pan/zoom the map.
  */

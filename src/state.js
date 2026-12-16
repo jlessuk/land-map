@@ -4,7 +4,7 @@ export const hidden = new Set(DEFAULT_HIDDEN);
 // ── Feature flag ──────────────────────────────────────────────────────────────
 // Set to true to re-enable the legislative at-risk layer and its UI.
 // Search "RISK_LAYER_ENABLED" to find every touch point.
-// See CLAUDE.md for context on why this is currently off.
+// Why it is off: "Decisions" in docs/OPERATIONS.md.
 export const RISK_LAYER_ENABLED = false;
 
 // false = draw only units that have at least one matched news story (the current product).
