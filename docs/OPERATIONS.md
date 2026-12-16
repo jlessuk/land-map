@@ -65,7 +65,7 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 ## Runbooks
 **Dev:** `npm run dev` → http://localhost:5173 (map), http://localhost:5173/review.html (review; key = `UPLOAD_SECRET`). Tiles stream from R2.
 
-**Setup:** `.env` at root: `UPLOAD_SECRET=…`, `CONGRESS_API_KEY=…` (FROZEN pipeline only). Python venv: `python -m venv scripts/venv` then `scripts\venv\Scripts\pip install geopandas pyogrio requests feedparser sgmllib3k`.
+**Setup:** `.env` at root: `UPLOAD_SECRET=…`, `CONGRESS_API_KEY=…` (FROZEN pipeline only). Python venv: `python -m venv scripts/venv` then `scripts\venv\Scripts\pip install -r scripts/requirements.txt`.
 
 **Worker API** (`https://land-map-upload.jonahdaxlessuk.workers.dev`, all routes except `GET /stories` need `Authorization: Bearer <UPLOAD_SECRET>`):
 | Route | Purpose |

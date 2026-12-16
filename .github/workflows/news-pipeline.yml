@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install Python dependencies
-        run: pip install feedparser requests
+        run: pip install feedparser==6.0.12 requests==2.33.1   # pinned; full list in scripts/requirements.txt
 
       - name: Download unit name index from R2
         # The index is gitignored (59 MB). Upload it once with:
