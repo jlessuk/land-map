@@ -4,11 +4,11 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 
 - **Live:** https://land-map-6cd.pages.dev (Cloudflare Pages, builds `master`)
 
-## Status (as of 2026-11-19)
+## Status (as of 2026-12-15)
 | Area | Label | Notes |
 |---|---|---|
 | Map view mode | ACTIVE | **Currently all units** (`SHOW_ALL_UNITS = true` in `src/state.js`, 2026-11-19): news set aside while the map viewing experience is built out. `false` = endangered-only view (only units with an approved story). Old full map without terrain: git tag `all-units-v1`. |
-| Satellite + 3D terrain style | ACTIVE (branch `topo-terrain`) | USGS National Map imagery (public domain, no key, US only) under OpenFreeMap roads/labels; `SATELLITE_ENABLED = false` in `src/state.js` switches to the paper-toned topo basemap with hillshade. Contour lines (ft), 3D terrain, agency-colored halo + edge borders. Terrain exaggeration 2x (`TERRAIN_EXAGGERATION`), tilt 60° (max 75° by hand). Clicking a unit or a search result flies to it, always landing at tilt zoom (≥ 9) and tilted; click-zoom never zooms out. Contrast: imagery muted (saturation −0.35, brightness max 0.78); every unit edge has a dark casing under a bright agency-colored line; PAD-US `Category = Designation` (wilderness, roadless…) drawn as faint dashed lines with no fill (hatch removed); glow only on hovered/selected unit; contours show index lines only below zoom 12. Selecting a unit (click or search) gives a white edge + glow and a floating label card on a stem above it (HTML marker on the terrain; removed when the panel closes). Hover highlights only the unit under the cursor (white edge, stronger tint) via feature-state (`promoteId: Unit_Nm`); the old agency-wide hover dimming was removed because it re-tiled every feature on each hover. Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
+| Satellite + 3D terrain style | ACTIVE | USGS National Map imagery (public domain, no key, US only) under OpenFreeMap roads/labels; `SATELLITE_ENABLED = false` in `src/state.js` switches to the paper-toned topo basemap with hillshade. Contour lines (ft), 3D terrain, agency-colored halo + edge borders. Terrain exaggeration 2x (`TERRAIN_EXAGGERATION`), tilt 60° (max 75° by hand). Clicking a unit or a search result flies to it, always landing at tilt zoom (≥ 9) and tilted; click-zoom never zooms out. Contrast: imagery muted (saturation −0.35, brightness max 0.78); every unit edge has a dark casing under a bright agency-colored line; PAD-US `Category = Designation` (wilderness, roadless…) drawn as faint dashed lines with no fill (hatch removed); glow only on hovered/selected unit; contours show index lines only below zoom 12. Selecting a unit (click or search) gives a white edge + glow and a floating label card on a stem above it (HTML marker on the terrain; removed when the panel closes). Hover highlights only the unit under the cursor (white edge, stronger tint) via feature-state (`promoteId: Unit_Nm`); the old agency-wide hover dimming was removed because it re-tiled every feature on each hover. Flat at national zoom, tilts to 55° past zoom 9, flattens below zoom 7. Elevation: AWS Terrain Tiles (free, no key) via `maplibre-contour`. `TERRAIN_ENABLED = false` in `src/state.js` returns to flat 2D. |
 | Story data (D1 via Worker) | ACTIVE | 10 approved stories. Stories enter via Cowork research → import → approve. |
 | Review page `/review.html` | ACTIVE | Approve/reject pending stories; key = `UPLOAD_SECRET`. |
 | News discovery pipeline | PARKED | `fetch_news.py` → `generate_stories.py` → `/ingest`. GitHub Actions workflow is manual-only (cron commented out). |
@@ -16,7 +16,7 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 | Legislative risk layer | FROZEN | `RISK_LAYER_ENABLED = false`. Do not touch. |
 | Land-use data | NOT STARTED | Deferred until news layer is stable. |
 
-**Branches:** `topo-terrain` = map styling prototype, branched from `endangered-only`, local only. `endangered-only` = this work, pushed, PR to `master` pending local preview. `master` = live, old version (all units, stories read from git JSON). Merge conflicts on `public/data/stories*.json` → resolve by deleting those files.
+**Branches:** `master` = live and current (`topo-terrain` merged 2026-12-15; Pages deploys it). `topo-terrain` and `endangered-only` are fully merged and can be deleted. The bot-generated `public/data/stories*.json` files were dropped in the merge; stories live in D1.
 
 ## Live stories (D1, approved)
 | Unit | Agency | Date | Issue |
@@ -112,9 +112,9 @@ The working detail behind the [README](../README.md). Agent rules: `CLAUDE.md` �
 Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled · 5 enacted.
 
 ## Roadmap
-**Done:** PAD-US national base map (652,827 units, z4–14) · legislative pipeline (frozen) · news pin layer (dormant) · info panel · D1 story architecture (2026-08-09) · review page · source-filtered discovery (2026-08-13) · endangered-only view + `SHOW_ALL_UNITS` + tag `all-units-v1` (2026-11-12) · first 10 reviewed stories (2026-11-12) · repo hygiene: status labels, `worker/` rename, `run_legislative.bat` rename, agent-oriented docs (2026-11-18).
+**Done:** PAD-US national base map (652,827 units, z4–14) · legislative pipeline (frozen) · news pin layer (dormant) · info panel · D1 story architecture (2026-08-09) · review page · source-filtered discovery (2026-08-13) · endangered-only view + `SHOW_ALL_UNITS` + tag `all-units-v1` (2026-11-12) · first 10 reviewed stories (2026-11-12) · repo hygiene: status labels, `worker/` rename, `run_legislative.bat` rename, agent-oriented docs (2026-11-18) · satellite + 3D terrain map, README rewrite, security patches, merged to `master` (2026-12-15).
 
-**Next:** see Goals in the [README](../README.md). Housekeeping not listed there: merge `endangered-only` / `topo-terrain` → `master`; the import tool is `scripts/import_cowork.py` (not written yet).
+**Next:** see Goals in the [README](../README.md). Housekeeping not listed there: the import tool is `scripts/import_cowork.py` (not written yet).
 
 **Later:** `npm audit`: production deps clean as of 2026-12-15 (maplibre-gl 5.24.2, fflate 0.8.4); dev-only esbuild advisory (dev server, GHSA-67mh-4wv8-2f99) needs a Vite 5 → 8 major upgrade · edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
 
