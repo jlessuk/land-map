@@ -14,6 +14,7 @@ const TAG_OPTIONS = ["sale-risk", "budget-cut", "legislation", "public-comment",
 
 let unitIndex = []; // [{n, a, b, s, t}, ...] from search-index.json
 
+// Same as safeUrl in ui.js, copied so this page doesn't pull in the map bundle.
 function safeUrl(url) {
   try {
     const u = new URL(url);

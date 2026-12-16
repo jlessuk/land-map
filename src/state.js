@@ -1,13 +1,20 @@
+/**
+ * state.js
+ * Shared app state, agency visibility, and build-time feature flags.
+ */
+
+// Agency groups (ids from GROUPS in data.js) hidden on load; `hidden` is the
+// live set the legend checkboxes edit.
 export const DEFAULT_HIDDEN = new Set(["state", "local", "other", "dod", "othf", "usbr"]);
 export const hidden = new Set(DEFAULT_HIDDEN);
 
-// ── Feature flag ──────────────────────────────────────────────────────────────
+// ── Feature flags (build-time constants: change, then rebuild) ────────────────
 // Set to true to re-enable the legislative at-risk layer and its UI.
 // Search "RISK_LAYER_ENABLED" to find every touch point.
 // Why it is off: "Decisions" in docs/OPERATIONS.md.
 export const RISK_LAYER_ENABLED = false;
 
-// false = draw only units that have at least one matched news story (the current product).
+// false = endangered-only view: draw only units with at least one approved story.
 // true  = draw every PAD-US unit, as the old full map did (tagged `all-units-v1` in git).
 // Search "SHOW_ALL_UNITS" for every touch point.
 // Currently true (2026-11-19): news is set aside while the map viewing experience is built out.
@@ -27,14 +34,11 @@ export const state = {
   hoveredAgency: null,
   hoveredUnit: null,
   selectedUnit: null,
-  parentLineText: "",
   showRiskLayer: RISK_LAYER_ENABLED,
 
   unitsData: {},
   storiesData: {},
   storiesByUnit: {},
-  riskUnits: [],
-  newsUnits: [],
   rowsByName: {},   // populated by initLegend()
 };
 

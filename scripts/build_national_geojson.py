@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 build_national_geojson.py
-
+STATUS: ONE-TIME — run when rebuilding the PAD-US tiles (see docs/OPERATIONS.md).
 Downloads PAD-US 4.1 state GDB zips from USGS ScienceBase for all 50 states
 + DC, converts each to GeoJSON using the same pipeline as gdb_to_geojson.py,
 and writes a single combined national GeoJSON.
@@ -13,11 +13,11 @@ Usage:
 
 Output: data/pad-us-national.geojson
 
-Then run in WSL:
-    tippecanoe -o data/pad-us-national.mbtiles -z14 -Z4 -l padus \\
+Then run in WSL (MBTiles go to /tmp: SQLite fails on synced folders):
+    tippecanoe -o /tmp/pad-us-national.mbtiles -z14 -Z4 -l padus \\
         --drop-densest-as-needed data/pad-us-national.geojson
-    pmtiles convert data/pad-us-national.mbtiles data/pad-us-national.pmtiles
-    rm data/pad-us-national.mbtiles
+    pmtiles convert /tmp/pad-us-national.mbtiles /tmp/pad-us-national.pmtiles
+and upload the .pmtiles with upload_to_r2.py.
 """
 
 import json

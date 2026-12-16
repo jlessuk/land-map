@@ -52,7 +52,7 @@ File-level map of the codebase. Status labels (ACTIVE / PARKED / FROZEN / DORMAN
 
 ### `src/review.js`, `src/review.css` — ACTIVE
 - **Purpose**: list `/pending`, read article, pick unit from `search-index.json`, write summary, tick tags, approve/reject.
-- **Gotchas**: Worker URL from `src/config.js`. `UPLOAD_SECRET` kept in `sessionStorage` (per tab; old `localStorage` copies are deleted on load). `TAG_OPTIONS` differs from the `COWORK-BRIEF.md` tag vocabulary. No maplibre import (keeps bundle small).
+- **Gotchas**: Worker URL from `src/config.js`. `UPLOAD_SECRET` kept in `sessionStorage` (per tab; old `localStorage` copies are deleted on load). `TAG_OPTIONS` differs from the `docs/COWORK-BRIEF.md` tag vocabulary. No maplibre import (keeps bundle small).
 
 ## Worker (`worker/`, deployed as `land-map-upload`)
 

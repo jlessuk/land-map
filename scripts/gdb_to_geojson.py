@@ -1,4 +1,6 @@
 """
+gdb_to_geojson.py
+STATUS: ONE-TIME — run when rebuilding the PAD-US tiles (see docs/OPERATIONS.md).
 Convert a PAD-US state GDB zip download to a clean GeoJSON file.
 
 Usage:

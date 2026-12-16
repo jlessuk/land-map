@@ -1,3 +1,14 @@
+"""
+build_name_index.py
+STATUS: ONE-TIME — run when rebuilding the PAD-US tiles (see docs/OPERATIONS.md).
+Builds the unit name index (unit name → agency, total acres, feature count,
+bounds) from a PAD-US GeoJSON. generate_stories.py reads it to write
+public/data/search-index.json.
+
+Usage:
+    scripts/venv/Scripts/python.exe scripts/build_name_index.py <input.geojson> <output.json>
+"""
+
 import geopandas as gpd
 import json
 import sys

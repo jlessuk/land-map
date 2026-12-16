@@ -1,10 +1,16 @@
-import maplibregl from 'maplibre-gl';
-import * as pmtiles from 'pmtiles';
-import mlcontour from 'maplibre-contour';
-import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED, SATELLITE_ENABLED } from './state.js';
-import { GROUPS, findParentUnit, agencyColors, getAgencyLabel } from './data.js';
-import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from './ui.js';
-import { TILES_URL } from './config.js';
+/**
+ * map.js
+ * MapLibre map: PAD-US PMTiles layers, satellite, terrain and contours,
+ * auto-tilt, hover/selection and click-to-zoom. RISK_LAYER_ENABLED code is FROZEN.
+ */
+
+import maplibregl from "maplibre-gl";
+import * as pmtiles from "pmtiles";
+import mlcontour from "maplibre-contour";
+import { state, hidden, RISK_LAYER_ENABLED, SHOW_ALL_UNITS, TERRAIN_ENABLED, SATELLITE_ENABLED } from "./state.js";
+import { GROUPS, findParentUnit, agencyColors, getAgencyLabel } from "./data.js";
+import { showTooltip, hideTooltip, openInfoPanel, closeInfoPanel } from "./ui.js";
+import { TILES_URL } from "./config.js";
 
 let map;
 
@@ -34,7 +40,7 @@ function darken(hex, f = 0.45) {
 }
 
 // Layers that should suppress the "click empty space → close panel" behavior.
-// news.js pushes its layer IDs here after they're created.
+// news.js (DORMANT) pushes its pin layer IDs here when it runs.
 export const interactiveLayers = ["padus-fill"];
 
 // Returns true if the feature is large enough on-screen to be worth hovering.
@@ -359,8 +365,8 @@ function addContours(map) {
 // Liberty style layer IDs that color land by class (forest, park, wetland,
 // residential, etc). We show land status through our own PAD-US layer, so
 // the basemap underneath should be a flat beige with no competing land
-// coloring. The natural_earth shaded-relief raster is left in place — it's
-// terrain shading, not land classification.
+// coloring. The natural_earth shaded-relief raster isn't in this list: it's
+// terrain shading, and calmBasemap() removes it only when live terrain is on.
 const BASEMAP_LAND_COLOR_LAYERS = [
   "park",
   "park_outline",
@@ -400,11 +406,7 @@ export function initMap() {
     maxPitch: MAX_PITCH,
     center: [-98.5, 39.5],   // continental US center
     zoom: 4,
-    // Proactive loading settings
-    maxTileCacheSize: 1000,   // Significantly larger cache for national-scale panning
-    prefetchZoomDelta: 2,     // Load tiles 2 zoom levels ahead for smoother zooming
-    renderWorldCopies: true,
-    localIdeographFontFamily: 'sans-serif',
+    maxTileCacheSize: 1000,  // larger tile cache for national-scale panning
   });
 
   // Show/hide a loading indicator while tiles are fetching
@@ -495,7 +497,6 @@ export function initMap() {
     });
 
     // Crisp edge in the agency color (darkened on paper, bright on imagery); white when lit.
-
     map.addLayer({
       id: "padus-outline",
       type: "line",
@@ -516,7 +517,8 @@ export function initMap() {
 
     if (TERRAIN_ENABLED) addContours(map);
 
-    // ── Agency colors (same palette as padus-fill) ────────────────────────────
+    // ── Legislative risk layer (FROZEN, see RISK_LAYER_ENABLED) ───────────────
+    // Risk-level colors, combined with agency colors into hatch fill patterns.
     const RISK_COLORS = {
       "1": "#F0B87A", "2": "#EFA060", "3": "#E87850",
       "4": "#E05040", "5": "#E06060",

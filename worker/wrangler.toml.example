@@ -1,5 +1,5 @@
 # Copy to wrangler.toml (gitignored) and fill in database_id from the Cloudflare dashboard.
-# Deployed Worker name is land-map-upload; its URL is hard-coded in src/data.js (STORIES_API).
+# Deployed Worker name is land-map-upload; its URL is set in src/config.js (WORKER_URL).
 name = "land-map-upload"
 main = "index.js"
 compatibility_date = "2024-01-01"

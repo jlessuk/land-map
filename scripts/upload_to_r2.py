@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 upload_to_r2.py
-
+STATUS: ONE-TIME — run after rebuilding the tiles or name index (see docs/OPERATIONS.md).
 Uploads a large file to Cloudflare R2 via the land-map-upload Worker,
 using multipart upload in 50 MB chunks.
 

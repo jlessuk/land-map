@@ -1,3 +1,5 @@
+/* style.css: all map page styles (index.html), imported by src/app.js. */
+
 * {
   margin: 0;
   padding: 0;
@@ -259,15 +261,6 @@ body {
   margin-bottom: 20px;
 }
 
-#info-panel-links-heading {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: #999;
-  margin-bottom: 8px;
-}
-
 #info-panel-links {
   list-style: none;
   display: flex;
@@ -385,6 +378,19 @@ body {
   color: #bbb;
   font-size: 13px;
   font-style: italic;
+}
+
+#info-panel-parent-notice {
+  font-size: 11px;
+  color: #444;
+  background: #f8f9fa;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2a6496;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 12px;
+  margin-bottom: 16px;
+  line-height: 1.4;
 }
 
 /* Legend story indicator key */

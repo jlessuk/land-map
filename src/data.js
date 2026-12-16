@@ -1,5 +1,11 @@
-import { state, RISK_TAGS } from './state.js';
-import { WORKER_URL } from './config.js';
+/**
+ * data.js
+ * Agency groups, colors and designation labels, plus loadData(): fetches unit
+ * descriptions and approved stories (from the Worker) into `state`.
+ */
+
+import { state } from "./state.js";
+import { WORKER_URL } from "./config.js";
 
 export const GROUPS = [
   { id: "blm",    label: "BLM",                 color: "#D4A843", names: ["BLM"] },
@@ -74,11 +80,6 @@ export async function loadData() {
       s.bounds = s.bounds ? JSON.parse(s.bounds) : null;
       state.storiesData[s.id] = s;
       (state.storiesByUnit[s.unit_name] ??= []).push(s.id);
-    }
-
-    for (const [unitName, ids] of Object.entries(state.storiesByUnit)) {
-      const isRisk = ids.some(id => state.storiesData[id].tags.some(t => RISK_TAGS.has(t)));
-      (isRisk ? state.riskUnits : state.newsUnits).push(unitName);
     }
     return true;
   } catch (err) {

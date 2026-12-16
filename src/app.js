@@ -1,3 +1,9 @@
+/**
+ * app.js
+ * Map page entry point: loads unit descriptions and approved stories, then
+ * starts the legend and info panel, news panel, map and search.
+ */
+
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 
@@ -8,9 +14,9 @@ import { initRiskList } from "./risk-list.js";
 import { initNewsPanel } from "./news-panel.js";
 import { initSearch } from "./search.js";
 
-// Land plots are filtered to news-covered units (see buildVisibilityFilter in
-// map.js; SHOW_ALL_UNITS in state.js turns that off), so the news pin/cluster
-// layer on top of them is redundant. initNewsLayer() is intentionally not called here.
+// initNewsLayer() (src/news.js, DORMANT) is intentionally not called: in the
+// endangered-only view (SHOW_ALL_UNITS = false) the drawn units already mark
+// the news, so pins on top of them would be redundant.
 async function bootstrap() {
   await loadData();
   initUI();

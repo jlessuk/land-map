@@ -1,7 +1,13 @@
-import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels, RISK_LAYER_ENABLED } from './state.js';
-import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from './data.js';
-import { applyVisibility, updateSelectedFilter } from './map.js';
-import { THREAT_LABELS, THREAT_COLORS, billWebUrl, stateRepUrl, formatActionDate } from './congress.js';
+/**
+ * ui.js
+ * Legend and agency toggles, hover tooltip, and the unit info panel.
+ * RISK_LAYER_ENABLED and riskProps branches belong to the FROZEN legislative layer.
+ */
+
+import { state, hidden, DEFAULT_HIDDEN, RISK_TAGS, agencyLabels, RISK_LAYER_ENABLED } from "./state.js";
+import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from "./data.js";
+import { applyVisibility, updateSelectedFilter } from "./map.js";
+import { THREAT_LABELS, THREAT_COLORS, billWebUrl, stateRepUrl, formatActionDate } from "./congress.js";
 
 export function safeUrl(url) {
   try {
@@ -185,13 +191,10 @@ export function showTooltip(x, y, topProps, parentProps, riskProps) {
 
   if (parentProps) {
     const prefix = desLabel ? desLabel + " within" : "within";
-    state.parentLineText = prefix + " " + parentProps.Unit_Nm;
     const parentEl = document.createElement("span");
     parentEl.className = "tip-parent";
-    parentEl.textContent = state.parentLineText;
+    parentEl.textContent = prefix + " " + parentProps.Unit_Nm;
     tooltip.appendChild(parentEl);
-  } else {
-    state.parentLineText = "";
   }
 
   const agencyEl = document.createElement("span");
@@ -254,7 +257,6 @@ export function openInfoPanel(props, parentProps, riskProps) {
   }
 
   const stories   = storyIds.map(id => state.storiesData[id]).filter(Boolean);
-  const acres     = props.GIS_Acres ? Math.round(props.GIS_Acres).toLocaleString() : "unknown";
   const agencyColor = agencyColors[props.Mang_Name] || "#888";
 
   document.getElementById("info-panel-header").style.borderTopColor = agencyColor;
@@ -278,7 +280,7 @@ export function openInfoPanel(props, parentProps, riskProps) {
   infoPanelAgency.style.color = agencyColor;
   infoPanelAgency.style.background = agencyColor + "22";
   infoPanelAgency.style.borderColor = agencyColor + "55";
-  
+
   let metaParts = [];
   if (props.GIS_Acres) metaParts.push(Math.round(props.GIS_Acres).toLocaleString() + " acres");
   if (props.State_Nm) metaParts.push(props.State_Nm);
@@ -373,7 +375,7 @@ export function openInfoPanel(props, parentProps, riskProps) {
 
   const emptyEl = document.getElementById("info-panel-empty");
   emptyEl.style.display = (!entry && !stories.length && !riskProps) ? "" : "none";
-  
+
   const noticeEl = document.getElementById("info-panel-parent-notice");
   if (usingParentData) {
     noticeEl.replaceChildren();
@@ -455,7 +457,7 @@ export function closeInfoPanel() {
 
 export function initUI() {
   initLegend();
-  
+
   document.getElementById("info-panel-close").addEventListener("click", closeInfoPanel);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeInfoPanel();

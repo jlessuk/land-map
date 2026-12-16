@@ -1,6 +1,6 @@
 # Operations: status, runbooks, decisions
 
-The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md` · diagrams: `docs/architecture.html` · research brief: `COWORK-BRIEF.md`.
+The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md` · diagrams: `docs/architecture.html` · research brief: `docs/COWORK-BRIEF.md`.
 
 **Status labels** (used here, in CODEMAP and in file headers): **ACTIVE** in use, ships to users · **PARKED** works, not the primary path · **FROZEN** built, flagged off, not changed until deliberately resumed · **DORMANT** code exists, nothing calls it · **ONE-TIME** rebuild/upload tools run rarely · **NOT STARTED**.
 
@@ -42,6 +42,7 @@ The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md
 | `vite.config.js` | ACTIVE | Builds both pages |
 | `src/app.js` | ACTIVE | Entry: loadData → UI → news panel → map → search |
 | `src/state.js` | ACTIVE | Shared state + flags `SHOW_ALL_UNITS`, `TERRAIN_ENABLED`, `SATELLITE_ENABLED`, `RISK_LAYER_ENABLED` |
+| `src/config.js` | ACTIVE | Deployed Worker URL and R2 tiles URL |
 | `src/data.js` | ACTIVE | Fetches `units-wy.json` + `/stories`; agency colors/labels |
 | `src/map.js` | ACTIVE | MapLibre + PMTiles layers, satellite/terrain/hillshade/contours, auto-tilt, click-to-zoom, visibility filter, hover/click |
 | `src/ui.js` | ACTIVE | Info panel, legend, tooltip (contains FROZEN flag branches) |
@@ -61,6 +62,9 @@ The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md
 | `.github/workflows/news-pipeline.yml` | PARKED | Manual-dispatch runner for the above |
 | `scripts/fetch_bills.py`, `match_bills.py`, `classify_risk.py`, `auto_accept.py`, `generate_at_risk.py`, `run_legislative.bat` | FROZEN | Legislative pipeline |
 | `scripts/gdb_to_geojson.py`, `build_national_geojson.py`, `build_name_index.py`, `upload_to_r2.py` | ONE-TIME | Tile/index rebuild + R2 upload |
+| `test/worker.test.js`, `test/test_legislative.py` | ACTIVE | Worker route tests (`npm test`); legislative matching rules (unittest) |
+| `.github/workflows/ci.yml` | ACTIVE | Tests, build and Python compile check on push to `master` and PRs |
+| `docs/COWORK-BRIEF.md` | ACTIVE | Brief for research sessions: what to gather, story JSON shape |
 | `data/` | local | Gitignored staging (3 GB national GeoJSON, raw fetch output) |
 | `.scratch/` | local | Gitignored throwaway scripts (`approve.py` = how the first 10 stories were approved) |
 
@@ -81,7 +85,7 @@ The working detail behind the [README](../README.md). File map: `docs/CODEMAP.md
 
 **D1 schema:** `npx wrangler d1 execute land-map-stories --file=worker/schema.sql --remote` (run from repo root; needs `worker/wrangler.toml`).
 
-**Tags:** kebab-case, from `COWORK-BRIEF.md` vocabulary (e.g. `monument-reduction`, `leasing`, `legal-action`). `src/state.js RISK_TAGS` (`sale-risk`, `budget-cut`) mark risk styling; the review page's checkbox list (`TAG_OPTIONS` in `src/review.js`) differs — known mismatch.
+**Tags:** kebab-case, from `docs/COWORK-BRIEF.md` vocabulary (e.g. `monument-reduction`, `leasing`, `legal-action`). `src/state.js RISK_TAGS` (`sale-risk`, `budget-cut`) mark risk styling; the review page's checkbox list (`TAG_OPTIONS` in `src/review.js`) differs — known mismatch.
 
 **Parked discovery pipeline:** `run_news.bat`, or `fetch_news.py --days 3` then `generate_stories.py` (needs `UPLOAD_SECRET`). Writes candidates as pending + rewrites `search-index.json` (commit it if changed). Workflow needs repo secret `UPLOAD_SECRET` and `unit-name-index.json` on R2.
 
@@ -119,7 +123,7 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 
 **Next:** see Goals in the [README](../README.md). Housekeeping not listed there: the import tool is `scripts/import_cowork.py` (not written yet).
 
-**Later:** `npm audit`: production deps clean as of 2026-12-15 (maplibre-gl 5.24.2, fflate 0.8.4); dev-server-only advisories in vite 5.4 / esbuild (incl. GHSA-587h-7wmj-h5pm, high, Windows launch-editor) have no 5.x fix: upgrade to vite ^6.4.6 in its own PR · edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
+**Later:** `npm audit`: production deps clean as of 2026-12-15 (maplibre-gl 5.24.2, fflate 0.8.4); dev-server-only advisories in vite 5.4 / esbuild (incl. GHSA-587h-7wmj-h5pm, high, Windows launch-editor) have no 5.x fix: upgrade to vite ^6.4.6 in its own PR · edge-cache `/stories` · protect review page (Cloudflare Access) · isolate FROZEN flag branches if ever unfrozen.
 
 ## Infrastructure
 | Service | Use | Free tier |
