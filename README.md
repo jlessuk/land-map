@@ -33,7 +33,7 @@ An interactive 3D map of threats to America's public land: land sales and transf
 
 **National vector tiles with no tile server.** The whole USGS protected-areas database (PAD-US: 652,827 units, about 3 GB of GeoJSON) is converted from per-state FileGDBs with GDAL and geopandas, tiled with tippecanoe (zoom 4–14), and packed into one PMTiles archive on Cloudflare R2. The browser reads tiles straight out of that archive with HTTP range requests, so there's nothing to run and hosting is free.
 
-**3D terrain from open data, built in the browser.** MapLibre GL draws USGS satellite imagery on top of AWS Terrain Tiles (Terrarium-encoded elevation). Hillshading uses the same elevation data, and contour lines are generated client-side from it with `maplibre-contour`. The camera tilts as you zoom in, and clicking a unit flies to an angled view with a label anchored to the terrain.
+**3D terrain from open data, built in the browser.** MapLibre GL draws USGS satellite imagery on top of AWS Terrain Tiles (Terrarium-encoded elevation). Contour lines are generated client-side from the same elevation tiles with `maplibre-contour`. A paper-toned topo mode adds hillshading from that data too. The camera tilts as you zoom in, and clicking a unit flies to an angled view with a label anchored to the terrain.
 
 **Fast interaction across 650k features.** Hover and selection use MapLibre feature-state (`promoteId`) instead of restyling layers. The old approach re-rendered every tile on every mouse move. Search runs over a prebuilt 1 MB name index, so it needs no backend.
 
@@ -41,7 +41,7 @@ An interactive 3D map of threats to America's public land: land sales and transf
 
 **Two Python data pipelines:**
 - **News discovery** (parked): queries GDELT and Google News and filters to mainstream outlets *after* the query, because Google's `site:` operator silently drops the other search terms. GDELT is treated as best-effort: its one-request-per-5-seconds limit is per IP and shared with everyone else on a cloud runner, so when it's rate-limited the run carries on with Google News. Runs on GitHub Actions.
-- **Legislation** (paused): pulls bills from the Congress.gov API and fetches the full bill XML. It matches bill text to PAD-US units by exact name, normalized name, and PLSS legal descriptions (`T. 27 N., R. 78 W.`), scores each bill's risk from 1 to 5 by how far it has moved, and sends matches through human review. BLM "checkerboard" parcels are merged into readable outlines with morphological closing (buffer out, then buffer back in).
+- **Legislation** (paused): pulls bills from the Congress.gov API and fetches the full bill XML. It matches bill text to PAD-US units by exact and normalized name, flags bills that contain PLSS legal descriptions (`T. 27 N., R. 78 W.`), and scores each bill's risk from 1 to 5 by how far it has moved. Only exact-name matches are accepted automatically, into a curated matches file that's edited by hand. BLM "checkerboard" parcels are merged into readable outlines by buffering each unit out 1,700 m and back in 1,200 m.
 
 **Human in the loop, on purpose.** News sources usually return only a title and a URL, and paywalls, bot blocking and JS-rendered pages make scraping unreliable. So a person confirms every story-to-land match. Research done in AI-assisted research sessions arrives as structured data and goes through the same review queue.
 
