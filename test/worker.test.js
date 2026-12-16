@@ -64,6 +64,12 @@ test("private routes reject a missing or wrong secret", async () => {
   assert.equal((await call("/pending")).status, 200);
 });
 
+test("401 carries CORS headers so the review page can read it", async () => {
+  const res = await call("/pending", { auth: "nope" });
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+});
+
 test("auth fails closed when UPLOAD_SECRET is not configured", async () => {
   const env = fakeEnv({ secret: undefined });
   assert.equal((await call("/pending", { auth: "undefined" }, env)).status, 401);
@@ -74,8 +80,33 @@ test("/ingest validates its body", async () => {
   assert.equal((await call("/ingest", { method: "POST", body: { not: "an array" } })).status, 400);
   assert.equal((await call("/ingest", { method: "POST", body: [{ ...ok, url: "javascript:x" }] })).status, 400);
   assert.equal((await call("/ingest", { method: "POST", body: Array(501).fill(ok) })).status, 400);
+  assert.equal((await call("/ingest", { method: "POST", body: [{ ...ok, date: { bad: 1 } }] })).status, 400);
   const res = await call("/ingest", { method: "POST", body: [ok] });
   assert.deepEqual(await res.json(), { inserted: 1, skipped: 0 });
+});
+
+test("/approve validates its body", async () => {
+  // Same shape src/review.js sends.
+  const ok = {
+    unit_name: "Yellowstone National Park", agency: "NPS", state_nm: null, total_acres: 2219791,
+    bounds: JSON.stringify([-111.15, 44.13, -109.83, 45.11]), summary: "S", tags: ["sale-risk"],
+  };
+  const approve = (body) => call("/approve/1", { method: "POST", body });
+  assert.equal((await approve(null)).status, 400);
+  assert.equal((await approve({ ...ok, unit_name: "" })).status, 400);
+  assert.equal((await approve({ ...ok, bounds: "not json" })).status, 400);
+  assert.equal((await approve({ ...ok, bounds: [1, 2, 3, 4] })).status, 400);
+  assert.equal((await approve({ ...ok, tags: "sale-risk" })).status, 400);
+  assert.equal((await approve({ ...ok, tags: [1] })).status, 400);
+  assert.equal((await approve({ ...ok, summary: { x: 1 } })).status, 400);
+  assert.equal((await approve({ ...ok, total_acres: "big" })).status, 400);
+  assert.equal((await approve(ok)).status, 200);
+  assert.equal((await approve({ unit_name: "X" })).status, 200);
+});
+
+test("/complete rejects a non-array body", async () => {
+  const res = await call("/complete?key=a.pmtiles&uploadId=u1", { method: "POST", body: { not: "parts" } });
+  assert.equal(res.status, 400);
 });
 
 test("R2 keys are validated", async () => {

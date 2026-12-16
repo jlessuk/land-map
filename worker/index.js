@@ -56,9 +56,29 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
+const isStringOrNull = (v) => v == null || typeof v === "string";
+
 function isValidCandidate(c) {
   return c && typeof c.url === "string" && /^https?:\/\//.test(c.url)
-    && typeof c.headline === "string" && typeof c.source === "string";
+    && typeof c.headline === "string" && typeof c.source === "string"
+    && isStringOrNull(c.date) && isStringOrNull(c.query);
+}
+
+// Approved fields are rendered for every visitor, and src/data.js JSON.parses
+// bounds, so malformed values would break the public map. Reject them here.
+function isValidApproval(c) {
+  if (!c || typeof c.unit_name !== "string" || !c.unit_name) return false;
+  if (!isStringOrNull(c.agency) || !isStringOrNull(c.state_nm) || !isStringOrNull(c.summary)) return false;
+  if (c.total_acres != null && !Number.isFinite(c.total_acres)) return false;
+  if (c.tags != null && !(Array.isArray(c.tags) && c.tags.every((t) => typeof t === "string"))) return false;
+  if (c.bounds == null) return true;
+  if (typeof c.bounds !== "string") return false;
+  try {
+    const b = JSON.parse(c.bounds);
+    return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
+  } catch {
+    return false;
+  }
 }
 
 const CORS_HEADERS = {
@@ -90,7 +110,8 @@ export default {
       const auth = request.headers.get("Authorization") || "";
       // Fail closed if the secret isn't configured (else "Bearer undefined" would pass).
       if (!env.UPLOAD_SECRET || !safeEqual(auth, `Bearer ${env.UPLOAD_SECRET}`)) {
-        return new Response("Unauthorized", { status: 401 });
+        // CORS headers so the review page can read the 401 and clear a bad key.
+        return new Response("Unauthorized", { status: 401, headers: CORS_HEADERS });
       }
     }
 
@@ -137,7 +158,10 @@ export default {
 
     if (path.match(/^\/approve\/\d+$/) && request.method === "POST") {
       const id = path.split("/")[2];
-      const content = await request.json();
+      const content = await request.json().catch(() => null);
+      if (!isValidApproval(content)) {
+        return new Response("Body must be {unit_name, agency, state_nm, total_acres, bounds, summary, tags} with valid types", { status: 400 });
+      }
       const setClause = APPROVE_COLUMNS.map((c) => `${c} = ?`).join(", ");
       const values = APPROVE_COLUMNS.map((c) =>
         c === "tags" ? JSON.stringify(content.tags || []) : (content[c] ?? null)
@@ -185,7 +209,8 @@ export default {
       const uploadId = url.searchParams.get("uploadId");
       if (!uploadId) return new Response("Missing uploadId", { status: 400 });
 
-      const parts  = await request.json();
+      const parts  = await request.json().catch(() => null);
+      if (!Array.isArray(parts)) return new Response("Body must be an array of parts", { status: 400 });
       const upload = env.BUCKET.resumeMultipartUpload(key, uploadId);
       await upload.complete(parts);
       return Response.json({ ok: true });

@@ -3,7 +3,7 @@ import { GROUPS, formatDesType, getAgencyLabel, agencyColors } from './data.js';
 import { applyVisibility, updateSelectedFilter } from './map.js';
 import { THREAT_LABELS, THREAT_COLORS, billWebUrl, stateRepUrl, formatActionDate } from './congress.js';
 
-function safeUrl(url) {
+export function safeUrl(url) {
   try {
     const u = new URL(url);
     return (u.protocol === "https:" || u.protocol === "http:") ? url : null;

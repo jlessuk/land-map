@@ -119,7 +119,7 @@ Levels: 1 introduced · 2 passed committee · 3 passed one chamber · 4 enrolled
 
 **Next:** see Goals in the [README](../README.md). Housekeeping not listed there: the import tool is `scripts/import_cowork.py` (not written yet).
 
-**Later:** `npm audit`: production deps clean as of 2026-12-15 (maplibre-gl 5.24.2, fflate 0.8.4); dev-only esbuild advisory (dev server, GHSA-67mh-4wv8-2f99) needs a Vite 5 → 8 major upgrade · edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
+**Later:** `npm audit`: production deps clean as of 2026-12-15 (maplibre-gl 5.24.2, fflate 0.8.4); dev-server-only advisories in vite 5.4 / esbuild (incl. GHSA-587h-7wmj-h5pm, high, Windows launch-editor) have no 5.x fix: upgrade to vite ^6.4.6 in its own PR · edge-cache `/stories` · protect review page (Cloudflare Access) · `vite build` check on PRs · isolate FROZEN flag branches if ever unfrozen.
 
 ## Infrastructure
 | Service | Use | Free tier |

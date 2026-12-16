@@ -7,7 +7,7 @@
  */
 
 import { state } from "./state.js";
-import { openInfoPanel } from "./ui.js";
+import { openInfoPanel, safeUrl } from "./ui.js";
 
 export function initNewsPanel() {
   const panel     = document.getElementById("news-panel");
@@ -113,7 +113,7 @@ function buildCard(story) {
 
     const linkEl = document.createElement("a");
     linkEl.className = "news-card-link";
-    linkEl.href = story.url || "#";
+    linkEl.href = safeUrl(story.url) || "#";
     linkEl.textContent = "Open article ↗";
     linkEl.target = "_blank";
     linkEl.rel = "noopener noreferrer";

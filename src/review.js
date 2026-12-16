@@ -23,9 +23,11 @@ function safeUrl(url) {
   }
 }
 
-function getSecret()   { return localStorage.getItem(SECRET_KEY); }
-function setSecret(v)  { localStorage.setItem(SECRET_KEY, v); }
-function clearSecret() { localStorage.removeItem(SECRET_KEY); }
+// sessionStorage, not localStorage: the key also authorizes R2 uploads, so it
+// shouldn't persist on disk or be readable from other tabs on this origin.
+function getSecret()   { return sessionStorage.getItem(SECRET_KEY); }
+function setSecret(v)  { sessionStorage.setItem(SECRET_KEY, v); }
+function clearSecret() { sessionStorage.removeItem(SECRET_KEY); }
 
 async function authedFetch(path, options = {}) {
   const resp = await fetch(`${WORKER_URL}${path}`, {
@@ -217,6 +219,7 @@ function buildCard(story) {
 }
 
 async function init() {
+  localStorage.removeItem(SECRET_KEY); // drop the copy older versions persisted
   document.getElementById("auth-submit").addEventListener("click", onAuthSubmit);
   document.getElementById("auth-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter") onAuthSubmit();

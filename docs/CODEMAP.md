@@ -52,13 +52,13 @@ File-level map of the codebase. Status labels (ACTIVE / PARKED / FROZEN / DORMAN
 
 ### `src/review.js`, `src/review.css` — ACTIVE
 - **Purpose**: list `/pending`, read article, pick unit from `search-index.json`, write summary, tick tags, approve/reject.
-- **Gotchas**: Worker URL from `src/config.js`. `UPLOAD_SECRET` stored in `localStorage`. `TAG_OPTIONS` differs from the `COWORK-BRIEF.md` tag vocabulary. No maplibre import (keeps bundle small).
+- **Gotchas**: Worker URL from `src/config.js`. `UPLOAD_SECRET` kept in `sessionStorage` (per tab; old `localStorage` copies are deleted on load). `TAG_OPTIONS` differs from the `COWORK-BRIEF.md` tag vocabulary. No maplibre import (keeps bundle small).
 
 ## Worker (`worker/`, deployed as `land-map-upload`)
 
 ### `worker/index.js` — ACTIVE
 - **Routes**: `GET /stories` (public), `POST /ingest`, `GET /pending`, `POST /approve/<id>`, `POST /reject/<id>`, R2 `/init` `/part` `/complete` (need `?key=`).
-- **Gotchas**: Bearer `UPLOAD_SECRET` on all but `/stories`, compared in constant time; fails closed if the secret is unset. CORS `*`; OPTIONS answered before auth. `/stories` returns `PUBLIC_COLUMNS` only (no `query`/`status`/timestamps) with a 5-minute `Cache-Control`. `/ingest` rejects non-arrays, more than 500 items, or items without http(s) `url` + `headline` + `source`. R2: `/part` requires `Content-Length` (60 MB cap); keys validated against `SAFE_KEY_RE`; overwriting existing objects is intended (tile replacement). Changes need `npx wrangler deploy` from `worker/`. Tested by `test/worker.test.js`.
+- **Gotchas**: Bearer `UPLOAD_SECRET` on all but `/stories`, compared in constant time; fails closed if the secret is unset. CORS `*`; OPTIONS answered before auth. `/stories` returns `PUBLIC_COLUMNS` only (no `query`/`status`/timestamps) with a 5-minute `Cache-Control`. `/ingest` rejects non-arrays, more than 500 items, or items without http(s) `url` + string `headline`, `source` (optional `date`, `query`). `/approve` validates field types and that `bounds` is a JSON string of 4 numbers (a bad value would break story parsing in `data.js` for every visitor). 401s carry CORS headers so the review page can clear a wrong key. R2: `/part` requires `Content-Length` (60 MB cap); keys validated against `SAFE_KEY_RE`; overwriting existing objects is intended (tile replacement). Changes need `npx wrangler deploy` from `worker/`. Tested by `test/worker.test.js`.
 
 ### `worker/schema.sql` — ACTIVE
 - D1 `stories`: `url` unique, status `pending|approved|rejected`, unit fields nullable until approval. Schema changes need `DROP TABLE` first (see file header).

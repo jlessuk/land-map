@@ -29,6 +29,8 @@ data/states/
 *secrets*
 *token*
 *credential*
+# wrangler dev's local secrets file
+.dev.vars*
 # wrangler.toml may contain account IDs: commit only the stripped worker/wrangler.toml.example
 wrangler.toml
 **/wrangler.toml
